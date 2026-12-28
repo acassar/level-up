@@ -1,0 +1,127 @@
+import { describe, expect, it } from 'vitest'
+import { isMonthClosed, parisDay } from './dates.js'
+import { ITEMS, BOSSES } from './catalog.js'
+import {
+  levelOf,
+  occurrences,
+  scoreSeason,
+  streakOf,
+  tierOf,
+  type RuleCheck,
+  type RuleQuest,
+} from './rules.js'
+
+const quest = (over: Partial<RuleQuest> = {}): RuleQuest => ({
+  id: 1,
+  type: 'repeat',
+  difficulty: 'medium',
+  perWeek: 7,
+  target: 1,
+  ownerId: 1,
+  startDate: '2027-01-01',
+  ...over,
+})
+let nextId = 1
+const check = (date: string, playerId = 1, amount = 1, questId = 1): RuleCheck => ({
+  id: nextId++,
+  questId,
+  playerId,
+  date,
+  amount,
+})
+
+describe('dates', () => {
+  it('compte les jours à l’heure de Paris', () => {
+    expect(parisDay(new Date('2027-01-31T23:30:00Z'))).toBe('2027-02-01')
+  })
+
+  it('laisse le dernier jour du mois ouvert jusqu’au lendemain', () => {
+    expect(isMonthClosed('2027-01', '2027-02-01')).toBe(false)
+    expect(isMonthClosed('2027-01', '2027-02-02')).toBe(true)
+  })
+})
+
+describe('occurrences', () => {
+  it('suit la fréquence, la date de début et les vacances', () => {
+    expect(occurrences(quest(), '2027-01', new Map())).toBe(31)
+    expect(occurrences(quest({ perWeek: 3 }), '2027-01', new Map())).toBe(13)
+    expect(occurrences(quest({ startDate: '2027-01-22' }), '2027-01', new Map())).toBe(10)
+    const away = new Map([[1, new Set(['2027-01-01', '2027-01-02'])]])
+    expect(occurrences(quest(), '2027-01', away)).toBe(29)
+  })
+})
+
+describe('score du mois', () => {
+  it('donne les paliers à 50, 70 et 90 %', () => {
+    expect(tierOf(499, 1000)).toBe('none')
+    expect(tierOf(500, 1000)).toBe('bronze')
+    expect(tierOf(700, 1000)).toBe('silver')
+    expect(tierOf(900, 1000)).toBe('gold')
+    expect(tierOf(0, 0)).toBe('none')
+  })
+
+  it('ne rapporte plus rien au-delà du nombre attendu', () => {
+    const once = quest({ type: 'once', difficulty: 'hard' })
+    const score = scoreSeason('2027-01', [once], [check('2027-01-02'), check('2027-01-03')])
+    expect(score).toMatchObject({ planned: 50, damage: 50, tier: 'gold' })
+  })
+
+  it('garde les réussites après un allègement ou un abandon', () => {
+    const days = [check('2027-01-02'), check('2027-01-03'), check('2027-01-04')]
+    const light = scoreSeason('2027-01', [quest({ perWeek: 1, peakPerWeek: 7 })], days)
+    expect(light).toMatchObject({ damage: 75, planned: 100 })
+    const retired = scoreSeason('2027-01', [quest({ retired: true })], days)
+    expect(retired).toMatchObject({ damage: 75, planned: 75 })
+  })
+
+  it('répartit une quête compteur sur sa progression', () => {
+    const counter = quest({ type: 'counter', target: 200 })
+    const score = scoreSeason(
+      '2027-01',
+      [counter],
+      [check('2027-01-02', 1, 50), check('2027-01-03', 1, 500)],
+    )
+    expect(score.planned).toBe(100)
+    expect(score.awards.map((a) => a.damage)).toEqual([25, 75])
+  })
+
+  it('donne le combo quand les deux cochent une quête commune le même jour', () => {
+    const shared = quest({ ownerId: null, difficulty: 'hard', perWeek: 1 })
+    const score = scoreSeason('2027-01', [shared], [check('2027-01-02', 1), check('2027-01-02', 2)])
+    expect(score.damage).toBe(75)
+    expect(score.awards.map((a) => [a.playerId, a.xp, a.combo])).toEqual([
+      [1, 60, false],
+      [2, 60, true],
+    ])
+  })
+})
+
+describe('série et niveaux', () => {
+  const days = (...list: number[]) =>
+    new Set(list.map((d) => `2027-01-${String(d).padStart(2, '0')}`))
+
+  it('ne casse pas la série avec la journée en cours', () => {
+    expect(streakOf(days(1, 2, 3), '2027-01-04').current).toBe(3)
+  })
+
+  it('sauve deux jours ratés par mois, pas trois', () => {
+    expect(streakOf(days(1, 3, 5), '2027-01-06')).toMatchObject({ current: 3, jokersLeft: 0 })
+    expect(streakOf(days(1, 3, 5), '2027-01-08')).toMatchObject({ current: 0, best: 3 })
+  })
+
+  it('ignore les vacances', () => {
+    const away = days(2, 3, 4, 5)
+    expect(streakOf(days(1, 6), '2027-01-06', away)).toMatchObject({ current: 2, jokersLeft: 2 })
+  })
+
+  it('monte d’un niveau tous les 500 XP', () => {
+    expect([levelOf(0), levelOf(499), levelOf(500)]).toEqual([1, 1, 2])
+  })
+})
+
+describe('contenu', () => {
+  it('a trente objets distincts et douze boss', () => {
+    expect(new Set(ITEMS.map((i) => i.id)).size).toBe(30)
+    expect(BOSSES).toHaveLength(12)
+  })
+})

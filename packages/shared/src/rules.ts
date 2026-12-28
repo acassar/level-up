@@ -1,0 +1,227 @@
+/**
+ * Toutes les règles du jeu, en fonctions pures. Rien de ce qui en découle (dégâts, XP,
+ * niveaux, séries, paliers) n'est enregistré : tout est recalculé à partir des coches.
+ */
+import { addDays, monthDays, monthOf } from './dates.js'
+
+export type Difficulty = 'easy' | 'medium' | 'hard'
+export type QuestType = 'repeat' | 'once' | 'counter'
+export type Tier = 'none' | 'bronze' | 'silver' | 'gold'
+
+export const DIFFICULTY_VALUE: Record<Difficulty, number> = { easy: 10, medium: 25, hard: 50 }
+export const TIER_RATIO = { bronze: 0.5, silver: 0.7, gold: 0.9 } as const
+export const TIER_XP: Record<Tier, number> = { none: 0, bronze: 100, silver: 200, gold: 300 }
+export const XP_PER_LEVEL = 500
+export const JOKERS_PER_MONTH = 2
+export const COMBO_XP = 10
+/** Une quête « compteur » vaut autant que quatre réussites, réparties sur sa progression. */
+export const COUNTER_WEIGHT = 4
+
+export interface RuleQuest {
+  id: number
+  type: QuestType
+  difficulty: Difficulty
+  /** Quêtes répétées : 1 à 7 fois par semaine (7 = chaque jour). */
+  perWeek: number
+  /** Quêtes compteur : total à atteindre. */
+  target: number
+  /** null : quête commune au duo. */
+  ownerId: number | null
+  /** Premier jour où la quête compte. */
+  startDate: string
+  /** Fréquence la plus haute choisie : alléger une quête ne retire rien de gagné. */
+  peakPerWeek?: number
+  /** Quête abandonnée en cours de mois : seul ce qui a été fait reste prévu. */
+  retired?: boolean
+}
+
+export interface RuleCheck {
+  id: number
+  questId: number
+  playerId: number
+  date: string
+  amount: number
+}
+
+export interface Award {
+  checkId: number
+  questId: number
+  playerId: number
+  date: string
+  damage: number
+  xp: number
+  combo: boolean
+}
+
+export interface SeasonScore {
+  planned: number
+  damage: number
+  thresholds: { bronze: number; silver: number; gold: number }
+  tier: Tier
+  awards: Award[]
+}
+
+/** Jours de vacances par personne. */
+export type Vacations = ReadonlyMap<number, ReadonlySet<string>>
+
+export function levelOf(xp: number): number {
+  return 1 + Math.floor(xp / XP_PER_LEVEL)
+}
+
+/** Nombre de réussites attendues sur le mois, vacances et date de début déduites. */
+export function occurrences(quest: RuleQuest, month: string, vacations: Vacations): number {
+  if (quest.type !== 'repeat') return 1
+  const away = (day: string) =>
+    quest.ownerId === null
+      ? [...vacations.values()].some((days) => days.has(day))
+      : (vacations.get(quest.ownerId)?.has(day) ?? false)
+  const open = monthDays(month).filter((day) => day >= quest.startDate && !away(day)).length
+  if (open === 0) return 0
+  return quest.perWeek >= 7 ? open : Math.max(1, Math.round((open * quest.perWeek) / 7))
+}
+
+export function plannedDamage(quest: RuleQuest, month: string, vacations: Vacations): number {
+  const value = DIFFICULTY_VALUE[quest.difficulty]
+  if (quest.type === 'counter') return value * COUNTER_WEIGHT
+  return value * occurrences(quest, month, vacations)
+}
+
+export function tierOf(damage: number, planned: number): Tier {
+  if (planned <= 0) return 'none'
+  if (damage >= planned * TIER_RATIO.gold) return 'gold'
+  if (damage >= planned * TIER_RATIO.silver) return 'silver'
+  if (damage >= planned * TIER_RATIO.bronze) return 'bronze'
+  return 'none'
+}
+
+/**
+ * Score d'un mois. Les coches sont rejouées dans l'ordre : au-delà du nombre attendu,
+ * une quête ne rapporte plus rien. Sur une quête commune répétée ou unique, la première
+ * coche du jour vaut la réussite ; la seconde, d'une autre personne, déclenche le combo.
+ */
+export function scoreSeason(
+  month: string,
+  quests: readonly RuleQuest[],
+  checks: readonly RuleCheck[],
+  vacations: Vacations = new Map(),
+): SeasonScore {
+  const awards: Award[] = []
+  let planned = 0
+  for (const quest of quests) {
+    const firstAward = awards.length
+    const value = DIFFICULTY_VALUE[quest.difficulty]
+    const own = checks
+      .filter((c) => c.questId === quest.id && monthOf(c.date) === month)
+      .toSorted((a, b) => a.date.localeCompare(b.date) || a.id - b.id)
+    const award = (check: RuleCheck, damage: number, xp: number, combo = false): Award => {
+      const entry = {
+        checkId: check.id,
+        questId: quest.id,
+        playerId: check.playerId,
+        date: check.date,
+        damage,
+        xp,
+        combo,
+      }
+      awards.push(entry)
+      return entry
+    }
+
+    if (quest.type === 'counter') {
+      const total = value * COUNTER_WEIGHT
+      let done = 0
+      let given = 0
+      for (const check of own) {
+        done += check.amount
+        const reached = Math.floor((Math.min(done, quest.target) / quest.target) * total)
+        award(check, reached - given, reached - given)
+        given = reached
+      }
+    } else replay()
+    planned += quest.retired
+      ? awards.slice(firstAward).reduce((sum, a) => sum + a.damage, 0)
+      : plannedDamage(quest, month, vacations)
+
+    function replay(): void {
+      // Le plafond ignore vacances et allègement : on ne perd jamais une réussite.
+      const max = occurrences(
+        { ...quest, perWeek: Math.max(quest.perWeek, quest.peakPerWeek ?? 0) },
+        month,
+        new Map(),
+      )
+      let count = 0
+      const byDay = new Map<string, { first: Award; counted: boolean; combo: boolean }>()
+      for (const check of own) {
+        const day = quest.ownerId === null ? byDay.get(check.date) : undefined
+        if (day) {
+          const combo = day.counted && !day.combo && day.first.playerId !== check.playerId
+          if (combo) {
+            day.combo = true
+            day.first.xp += COMBO_XP
+            award(check, Math.floor(value / 2), value + COMBO_XP, true)
+          } else award(check, 0, 0)
+          continue
+        }
+        const counted = count < max
+        if (counted) count += 1
+        const first = award(check, counted ? value : 0, counted ? value : 0)
+        byDay.set(check.date, { first, counted, combo: false })
+      }
+    }
+  }
+  const damage = awards.reduce((sum, a) => sum + a.damage, 0)
+  return {
+    planned,
+    damage,
+    thresholds: {
+      bronze: Math.ceil(planned * TIER_RATIO.bronze),
+      silver: Math.ceil(planned * TIER_RATIO.silver),
+      gold: Math.ceil(planned * TIER_RATIO.gold),
+    },
+    tier: tierOf(damage, planned),
+    awards,
+  }
+}
+
+export interface Streak {
+  current: number
+  best: number
+  jokersLeft: number
+  /** Jours sauvés par un joker. */
+  jokerDays: string[]
+}
+
+/**
+ * Série de jours avec au moins une coche. Un jour raté consomme un joker du mois ;
+ * les vacances et la journée en cours ne cassent rien.
+ */
+export function streakOf(
+  days: ReadonlySet<string>,
+  today: string,
+  vacation: ReadonlySet<string> = new Set(),
+): Streak {
+  const used = new Map<string, number>()
+  const jokerDays: string[] = []
+  let current = 0
+  let best = 0
+  const first = [...days].toSorted()[0]
+  for (let day = first ?? today; day <= today; day = addDays(day, 1)) {
+    if (days.has(day)) {
+      current += 1
+      best = Math.max(best, current)
+    } else if (day !== today && !vacation.has(day) && current > 0) {
+      const month = monthOf(day)
+      const spent = used.get(month) ?? 0
+      if (spent < JOKERS_PER_MONTH) {
+        used.set(month, spent + 1)
+        jokerDays.push(day)
+      } else current = 0
+    }
+  }
+  return {
+    current,
+    best,
+    jokersLeft: JOKERS_PER_MONTH - (used.get(monthOf(today)) ?? 0),
+    jokerDays,
+  }
+}
