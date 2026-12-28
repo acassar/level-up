@@ -58,7 +58,23 @@ export const quests = sqliteTable('quests', {
   secret: integer('secret', { mode: 'boolean' }).notNull(),
   retired: integer('retired', { mode: 'boolean' }).notNull().default(false),
   startDate: text('start_date').notNull(),
+  since: text('since').notNull(),
+  carried: integer('carried').notNull().default(0),
 })
+
+/** Qui faisait partie de la saison : un duo qui change ne réécrit pas le passé. */
+export const seasonPlayers = sqliteTable(
+  'season_players',
+  {
+    seasonId: integer('season_id')
+      .notNull()
+      .references(() => seasons.id),
+    playerId: integer('player_id')
+      .notNull()
+      .references(() => players.id),
+  },
+  (t) => [primaryKey({ columns: [t.seasonId, t.playerId] })],
+)
 
 export const checks = sqliteTable(
   'checks',

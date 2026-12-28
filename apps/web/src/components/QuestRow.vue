@@ -7,7 +7,12 @@ import { useGame } from '@/stores/game'
 const props = defineProps<{ quest: QuestView; date: string }>()
 const game = useGame()
 
-const done = computed(() => props.quest.myDates.includes(props.date))
+const today = computed(() => props.quest.myDates.includes(props.date))
+// Une quête unique reste faite les jours suivants.
+const earlier = computed(
+  () => props.quest.type === 'once' && !today.value && props.quest.myDates.length > 0,
+)
+const done = computed(() => today.value || earlier.value)
 const counter = computed(() => props.quest.type === 'counter')
 const sub = computed(() => {
   const q = props.quest
@@ -25,7 +30,7 @@ const sub = computed(() => {
       :class="{ on: done }"
       :aria-pressed="done"
       :aria-label="`${quest.title} : ${done ? 'fait' : 'à faire'}`"
-      :disabled="game.busy"
+      :disabled="game.busy || earlier"
       @click="game.check(quest.id, date, !done)"
     >
       {{ done ? '✓' : '' }}

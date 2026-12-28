@@ -166,21 +166,59 @@ describe('API (e2e)', () => {
     expect(left.me.xp).toBe(60)
   })
 
-  it('abandonne une quête sans perdre ce qui est gagné, et met en pause', async () => {
+  it('allège et retire sans réécrire les jours passés', async () => {
     const alix = await player('Alix')
     const id = (await alix.call('post', '/quests', quest())).quests[0]!.id
     await alix.call('put', `/quests/${id}/check`, { date: '2027-01-01', done: true })
+    at('2027-01-22')
+    await alix.call('patch', `/quests/${id}`, { perWeek: 7 }, 400)
+    const light = await alix.call('patch', `/quests/${id}`, { perWeek: 1 })
+    expect(light.season).toMatchObject({ damage: 50, planned: 21 * 50 + 50, tier: 'none' })
     const removed = await alix.call('delete', `/quests/${id}`)
     expect(removed.quests).toEqual([])
-    expect(removed.season).toMatchObject({ damage: 50, planned: 50 })
+    expect(removed.season).toMatchObject({ damage: 50, planned: 21 * 50, tier: 'none' })
+  })
 
+  it('additionne les saisies d’un compteur dans la journée', async () => {
+    const alix = await player('Alix')
+    const id = (
+      await alix.call('post', '/quests', quest({ type: 'counter', target: 100, unit: 'pages' }))
+    ).quests[0]!.id
+    await alix.call('put', `/quests/${id}/check`, { date: '2027-01-01', done: true, amount: 20 })
+    const state = await alix.call('put', `/quests/${id}/check`, {
+      date: '2027-01-01',
+      done: true,
+      amount: 10,
+    })
+    expect(state.quests[0]!.progress).toBe(30)
+  })
+
+  it('ne compte qu’un bilan et un bonus après avoir quitté un duo', async () => {
+    const alix = await player('Alix')
+    const sam = await player('Sam')
+    const { code } = (await alix.call('post', '/team/invite')) as unknown as { code: string }
+    await sam.call('post', '/team/join', { code })
+    const shared = (await alix.call('post', '/quests', quest({ shared: true, type: 'once' })))
+      .quests[0]!
+    await sam.call('put', `/quests/${shared.id}/check`, { date: '2027-01-01', done: true })
+    await sam.call('post', '/team/leave')
+    const own = (await sam.call('post', '/quests', quest({ type: 'once' }))).quests[0]!
+    await sam.call('put', `/quests/${own.id}/check`, { date: '2027-01-01', done: true })
+    at('2027-02-02')
+    const later = await sam.state()
+    expect(later.history).toHaveLength(1)
+    expect(later.history[0]).toMatchObject({ bonus: 300, xp: 400 })
+  })
+
+  it('met le jeu en pause', async () => {
+    const alix = await player('Alix')
     await alix.call('post', '/quests', quest())
     at('2027-01-20')
     const paused = await alix.call('put', '/vacation', { on: true })
     expect(paused.me.onVacation).toBe(true)
-    expect(paused.season.planned).toBe(50 + 19 * 50)
+    expect(paused.season.planned).toBe(19 * 50)
     at('2027-01-25')
     const back = await alix.call('put', '/vacation', { on: false })
-    expect(back.season.planned).toBe(50 + 26 * 50)
+    expect(back.season.planned).toBe(26 * 50)
   })
 })

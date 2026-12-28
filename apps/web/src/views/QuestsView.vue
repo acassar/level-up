@@ -7,7 +7,14 @@ import { useGame } from '@/stores/game'
 const game = useGame()
 const categories = ['Forme', 'Esprit', 'Maison', 'Duo'] as const
 const category = ref<QuestIdea['category']>('Forme')
-const chosen = computed(() => new Set(game.state?.quests.map((q) => q.title)))
+const chosen = computed(
+  () =>
+    new Set(
+      game.state?.quests
+        .filter((q) => q.ownerId === null || q.ownerId === game.state?.me.id)
+        .map((q) => q.title),
+    ),
+)
 const ideas = computed(() => QUEST_IDEAS.filter((i) => i.category === category.value))
 
 function add(idea: QuestIdea) {

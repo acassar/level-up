@@ -31,8 +31,12 @@ export interface RuleQuest {
   startDate: string
   /** Fréquence la plus haute choisie : alléger une quête ne retire rien de gagné. */
   peakPerWeek?: number
-  /** Quête abandonnée en cours de mois : seul ce qui a été fait reste prévu. */
+  /** Retirée en cours de mois : plus rien à prévoir pour les jours qui restent. */
   retired?: boolean
+  /** Dernier changement (allègement, retrait) : il ne vaut qu'à partir de ce jour. */
+  since?: string
+  /** Dégâts déjà prévus pour les jours d'avant ce changement. */
+  carried?: number
 }
 
 export interface RuleCheck {
@@ -68,22 +72,50 @@ export function levelOf(xp: number): number {
   return 1 + Math.floor(xp / XP_PER_LEVEL)
 }
 
-/** Nombre de réussites attendues sur le mois, vacances et date de début déduites. */
+const openDays = (quest: RuleQuest, month: string, vacations: Vacations) =>
+  monthDays(month).filter(
+    (day) =>
+      day >= (quest.since ?? quest.startDate) &&
+      !(quest.ownerId === null
+        ? [...vacations.values()].some((days) => days.has(day))
+        : vacations.get(quest.ownerId)?.has(day)),
+  )
+
+/**
+ * Dégâts prévus jusqu'à la veille de `day`, à figer avant d'alléger ou de retirer une quête :
+ * un changement ne vaut que pour les jours qui restent, jamais pour ceux déjà passés.
+ */
+export function dueBefore(
+  quest: RuleQuest,
+  day: string,
+  month: string,
+  vacations: Vacations,
+): number {
+  const open = openDays(quest, month, vacations)
+  const past = open.filter((d) => d < day).length
+  const value = DIFFICULTY_VALUE[quest.difficulty]
+  if (quest.type === 'repeat') {
+    const share = quest.perWeek >= 7 ? past : Math.round((past * quest.perWeek) / 7)
+    return (quest.carried ?? 0) + value * share
+  }
+  const full = plannedDamage(quest, month, vacations) - (quest.carried ?? 0)
+  return (quest.carried ?? 0) + (open.length ? Math.round((full * past) / open.length) : 0)
+}
+
+/** Nombre de réussites attendues depuis le début (ou le dernier changement) de la quête. */
 export function occurrences(quest: RuleQuest, month: string, vacations: Vacations): number {
   if (quest.type !== 'repeat') return 1
-  const away = (day: string) =>
-    quest.ownerId === null
-      ? [...vacations.values()].some((days) => days.has(day))
-      : (vacations.get(quest.ownerId)?.has(day) ?? false)
-  const open = monthDays(month).filter((day) => day >= quest.startDate && !away(day)).length
+  const open = openDays(quest, month, vacations).length
   if (open === 0) return 0
   return quest.perWeek >= 7 ? open : Math.max(1, Math.round((open * quest.perWeek) / 7))
 }
 
 export function plannedDamage(quest: RuleQuest, month: string, vacations: Vacations): number {
   const value = DIFFICULTY_VALUE[quest.difficulty]
+  const carried = quest.carried ?? 0
+  if (quest.retired) return carried
   if (quest.type === 'counter') return value * COUNTER_WEIGHT
-  return value * occurrences(quest, month, vacations)
+  return carried + value * occurrences(quest, month, vacations)
 }
 
 export function tierOf(damage: number, planned: number): Tier {
@@ -138,8 +170,9 @@ export function scoreSeason(
         given = reached
       }
     } else replay()
+    const dealt = awards.slice(firstAward).reduce((sum, a) => sum + a.damage, 0)
     planned += quest.retired
-      ? awards.slice(firstAward).reduce((sum, a) => sum + a.damage, 0)
+      ? Math.max(dealt, plannedDamage(quest, month, vacations))
       : plannedDamage(quest, month, vacations)
 
     function replay(): void {

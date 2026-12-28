@@ -19,9 +19,14 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T>(method: string, url: string, body?: unknown): Promise<T> {
+export async function api<T>(
+  method: string,
+  url: string,
+  body?: unknown,
+  token = session.token,
+): Promise<T> {
   const headers: Record<string, string> = {}
-  if (session.token) headers.authorization = `Bearer ${session.token}`
+  if (token) headers.authorization = `Bearer ${token}`
   if (body !== undefined) headers['content-type'] = 'application/json'
   let response: Response
   try {

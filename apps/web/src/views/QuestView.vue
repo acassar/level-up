@@ -9,23 +9,28 @@ const game = useGame()
 const router = useRouter()
 const id = Number(useRoute().params.id)
 
-const quest = computed(() => game.state?.quests.find((q) => q.id === id))
+// Le 1er du mois, les quêtes d'hier restent ouvertes.
+const past = computed(() => game.state?.yesterdayQuests.find((q) => q.id === id))
+const quest = computed(() => game.state?.quests.find((q) => q.id === id) ?? past.value)
 const mine = computed(
   () => quest.value && (quest.value.ownerId === null || quest.value.ownerId === game.state?.me.id),
 )
-const days = computed(() => monthDays(game.state?.season.month ?? '2027-01'))
+const month = computed(() =>
+  past.value ? monthOf(addDays(game.today, -1)) : (game.state?.season.month ?? '2027-01'),
+)
+const days = computed(() => monthDays(month.value))
 const done = computed(() => new Set(mine.value ? quest.value?.myDates : quest.value?.partnerDates))
 const yesterday = computed(() => addDays(game.today, -1))
 const dates = computed(() =>
   [
     { date: game.today, label: 'aujourd’hui' },
     { date: yesterday.value, label: 'hier' },
-  ].filter((d) => monthOf(d.date) === game.state?.season.month),
+  ].filter((d) => monthOf(d.date) === month.value && d.date >= (quest.value?.startDate ?? '')),
 )
 const amount = ref(1)
 
 async function remove() {
-  if (!confirm('Retirer cette quête ? Les dégâts déjà faits restent.')) return
+  if (!confirm('Retirer cette quête ? Les jours passés restent comptés.')) return
   if (await game.removeQuest(id)) await router.push('/quetes')
 }
 </script>
@@ -69,7 +74,7 @@ async function remove() {
           :disabled="game.busy || !(amount >= 1)"
           @click="game.check(quest.id, d.date, true, amount)"
         >
-          C’est fait {{ d.label }}
+          {{ quest.type === 'counter' ? 'Ajouter pour' : 'C’est fait' }} {{ d.label }}
         </button>
         <button
           v-if="quest.myDates.includes(d.date)"
@@ -82,7 +87,7 @@ async function remove() {
         </button>
       </template>
       <button
-        v-if="quest.type === 'repeat' && quest.perWeek > 1"
+        v-if="!past && quest.type === 'repeat' && quest.perWeek > 1"
         type="button"
         class="second"
         :disabled="game.busy"
@@ -90,7 +95,7 @@ async function remove() {
       >
         Alléger : {{ quest.perWeek - 1 }} fois par semaine
       </button>
-      <button type="button" class="second" :disabled="game.busy" @click="remove">
+      <button v-if="!past" type="button" class="second" :disabled="game.busy" @click="remove">
         Retirer la quête
       </button>
     </template>

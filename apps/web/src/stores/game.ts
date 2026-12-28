@@ -55,10 +55,19 @@ export const useGame = defineStore('game', () => {
     return true
   }
 
+  /** Le lien est vérifié avant de remplacer le compte ouvert sur l'appareil. */
   async function recover(token: string): Promise<boolean> {
-    session.token = token
-    state.value = null
-    return load()
+    error.value = ''
+    try {
+      const found = await api<State>('GET', '/state', undefined, token)
+      latest += 1
+      session.token = token
+      state.value = found
+      return true
+    } catch (e) {
+      error.value = e instanceof Error ? e.message : String(e)
+      return false
+    }
   }
 
   async function check(id: number, date: string, done: boolean, amount = 1): Promise<void> {

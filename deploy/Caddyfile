@@ -1,6 +1,14 @@
 # Proxy HTTPS de Level up.
 # SITE_ADDRESS : le domaine (certificat Let's Encrypt automatique), ou « :80 »
 # derrière un autre proxy qui gère déjà HTTPS (voir le README).
+{
+	servers {
+		# Derrière un autre proxy (SITE_ADDRESS=:80) : garde l'adresse réelle du visiteur,
+		# sinon tout le monde partage la même limite d'essais.
+		trusted_proxies static private_ranges
+	}
+}
+
 {$SITE_ADDRESS:localhost} {
 	encode zstd gzip
 

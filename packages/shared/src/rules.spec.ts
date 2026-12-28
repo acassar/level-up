@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { isMonthClosed, parisDay } from './dates.js'
 import { ITEMS, BOSSES } from './catalog.js'
 import {
+  dueBefore,
   levelOf,
   occurrences,
   scoreSeason,
@@ -66,12 +67,19 @@ describe('score du mois', () => {
     expect(score).toMatchObject({ planned: 50, damage: 50, tier: 'gold' })
   })
 
-  it('garde les réussites après un allègement ou un abandon', () => {
+  it('n’applique un allègement ou un retrait qu’aux jours qui restent', () => {
     const days = [check('2027-01-02'), check('2027-01-03'), check('2027-01-04')]
-    const light = scoreSeason('2027-01', [quest({ perWeek: 1, peakPerWeek: 7 })], days)
-    expect(light).toMatchObject({ damage: 75, planned: 100 })
-    const retired = scoreSeason('2027-01', [quest({ retired: true })], days)
-    expect(retired).toMatchObject({ damage: 75, planned: 75 })
+    const daily = quest()
+    const carried = dueBefore(daily, '2027-01-22', '2027-01', new Map())
+    expect(carried).toBe(21 * 25)
+    const light = scoreSeason(
+      '2027-01',
+      [quest({ perWeek: 1, peakPerWeek: 7, since: '2027-01-22', carried })],
+      days,
+    )
+    expect(light).toMatchObject({ damage: 75, planned: 21 * 25 + 25, tier: 'none' })
+    const retired = scoreSeason('2027-01', [quest({ retired: true, carried })], days)
+    expect(retired).toMatchObject({ damage: 75, planned: 21 * 25, tier: 'none' })
   })
 
   it('répartit une quête compteur sur sa progression', () => {

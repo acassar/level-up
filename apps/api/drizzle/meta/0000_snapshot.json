@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "7eae56a1-6d02-4b95-a867-22ee5401a9b1",
+  "id": "c7a1ea03-2d9d-4f14-aed7-fc089e0ccc87",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "checks": {
@@ -315,6 +315,21 @@
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
+        },
+        "since": {
+          "name": "since",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "carried": {
+          "name": "carried",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
         }
       },
       "indexes": {},
@@ -347,6 +362,65 @@
         }
       },
       "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "season_players": {
+      "name": "season_players",
+      "columns": {
+        "season_id": {
+          "name": "season_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "player_id": {
+          "name": "player_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "season_players_season_id_seasons_id_fk": {
+          "name": "season_players_season_id_seasons_id_fk",
+          "tableFrom": "season_players",
+          "tableTo": "seasons",
+          "columnsFrom": [
+            "season_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "season_players_player_id_players_id_fk": {
+          "name": "season_players_player_id_players_id_fk",
+          "tableFrom": "season_players",
+          "tableTo": "players",
+          "columnsFrom": [
+            "player_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "season_players_season_id_player_id_pk": {
+          "columns": [
+            "season_id",
+            "player_id"
+          ],
+          "name": "season_players_season_id_player_id_pk"
+        }
+      },
       "uniqueConstraints": {},
       "checkConstraints": {}
     },

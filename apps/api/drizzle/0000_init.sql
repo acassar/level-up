@@ -43,8 +43,18 @@ CREATE TABLE `quests` (
 	`secret` integer NOT NULL,
 	`retired` integer DEFAULT false NOT NULL,
 	`start_date` text NOT NULL,
+	`since` text NOT NULL,
+	`carried` integer DEFAULT 0 NOT NULL,
 	FOREIGN KEY (`season_id`) REFERENCES `seasons`(`id`) ON UPDATE no action ON DELETE no action,
 	FOREIGN KEY (`owner_id`) REFERENCES `players`(`id`) ON UPDATE no action ON DELETE no action
+);
+--> statement-breakpoint
+CREATE TABLE `season_players` (
+	`season_id` integer NOT NULL,
+	`player_id` integer NOT NULL,
+	PRIMARY KEY(`season_id`, `player_id`),
+	FOREIGN KEY (`season_id`) REFERENCES `seasons`(`id`) ON UPDATE no action ON DELETE no action,
+	FOREIGN KEY (`player_id`) REFERENCES `players`(`id`) ON UPDATE no action ON DELETE no action
 );
 --> statement-breakpoint
 CREATE TABLE `seasons` (

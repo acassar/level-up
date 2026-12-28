@@ -43,6 +43,7 @@ const state: State = {
       unit: '',
       ownerId: 1,
       secret: false,
+      startDate: '2027-01-01',
       myDates: [],
       partnerDates: [],
       progress: 0,

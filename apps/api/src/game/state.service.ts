@@ -4,6 +4,7 @@ import { eq, inArray } from 'drizzle-orm'
 import {
   addDays,
   isMonthClosed,
+  ITEMS,
   levelOf,
   monthDays,
   monthOf,
@@ -18,7 +19,7 @@ import {
   type SummaryView,
 } from '@levelup/shared'
 import type { Db } from '../db/database.js'
-import { checks, players, quests, seasons, vacations } from '../db/schema.js'
+import { checks, players, quests, seasonPlayers, seasons, vacations } from '../db/schema.js'
 import { CLOCK, DB, type Clock } from '../tokens.js'
 import type { Player } from './auth.guard.js'
 
@@ -45,9 +46,19 @@ export class StateService {
   /** La saison du mois pour une équipe, créée au premier besoin. */
   season(teamId: number, month: string): SeasonRow {
     this.db.insert(seasons).values({ teamId, month }).onConflictDoNothing().run()
-    return this.db.query.seasons
+    const season = this.db.query.seasons
       .findFirst({ where: (s, { and, eq: is }) => and(is(s.teamId, teamId), is(s.month, month)) })
       .sync()!
+    if (month === monthOf(this.today())) {
+      for (const member of this.db.select().from(players).where(eq(players.teamId, teamId)).all()) {
+        this.db
+          .insert(seasonPlayers)
+          .values({ seasonId: season.id, playerId: member.id })
+          .onConflictDoNothing()
+          .run()
+      }
+    }
+    return season
   }
 
   vacationDays(playerIds: number[], today: string): Map<number, Set<string>> {
@@ -82,8 +93,12 @@ export class StateService {
           )
           .all()
       : []
-    const members = this.db.select().from(players).where(eq(players.teamId, season.teamId)).all()
-    const ids = [...new Set([...members.map((p) => p.id), ...done.map((c) => c.playerId)])]
+    const members = this.db
+      .select()
+      .from(seasonPlayers)
+      .where(eq(seasonPlayers.seasonId, season.id))
+      .all()
+    const ids = [...new Set([...members.map((m) => m.playerId), ...done.map((c) => c.playerId)])]
     const score = scoreSeason(season.month, list, done, this.vacationDays(ids, today))
     return { season, quests: list, checks: done, score }
   }
@@ -127,12 +142,37 @@ export class StateService {
     }
   }
 
+  /**
+   * Un bilan par mois. Après un changement de duo en cours de mois, on a joué dans deux
+   * saisons : l'XP s'additionne, mais un seul bonus de palier et un seul trophée.
+   */
+  private byMonth(all: Scored[], player: Player, today: string): SummaryView[] {
+    const months = new Map<string, SummaryView[]>()
+    const mineFirst = all.toSorted(
+      (a, b) =>
+        Number(b.season.teamId === player.teamId) - Number(a.season.teamId === player.teamId),
+    )
+    for (const scored of mineFirst) {
+      const list = months.get(scored.season.month) ?? []
+      list.push(this.summary(scored, player.id, today))
+      months.set(scored.season.month, list)
+    }
+    return [...months.values()].map((list) => {
+      const main = list.find((s) => s.planned > 0) ?? list[0]!
+      const bonus = Math.max(...list.map((s) => s.bonus))
+      return {
+        ...main,
+        bonus,
+        xp: list.reduce((sum, s) => sum + s.xp - s.bonus, bonus),
+        checkedDays: Math.max(...list.map((s) => s.checkedDays)),
+      }
+    })
+  }
+
   xpOf(player: Player): number {
     const today = this.today()
-    return this.seasonsOf(player, today).reduce(
-      (sum, s) => sum + this.summary(s, player.id, today).xp,
-      0,
-    )
+    const all = this.seasonsOf(player, today)
+    return this.byMonth(all, player, today).reduce((sum, s) => sum + s.xp, 0)
   }
 
   private questViews(scored: Scored, player: Player, today: string): QuestView[] {
@@ -154,10 +194,11 @@ export class StateService {
           unit: hidden ? '' : quest.unit,
           ownerId: quest.ownerId,
           secret: quest.secret,
+          startDate: quest.startDate,
           myDates: done.filter((c) => c.playerId === player.id).map((c) => c.date),
           partnerDates: done.filter((c) => c.playerId !== player.id).map((c) => c.date),
           progress: done.reduce((sum, c) => sum + c.amount, 0),
-          expected: occurrences(quest, season.month, away),
+          expected: occurrences({ ...quest, since: quest.startDate }, season.month, away),
           damage: score.awards
             .filter((a) => a.questId === quest.id)
             .reduce((sum, a) => sum + a.damage, 0),
@@ -171,7 +212,7 @@ export class StateService {
     const all = this.seasonsOf(player, today)
     const month = monthOf(today)
     const current = all.find((s) => s.season.teamId === player.teamId && s.season.month === month)!
-    const summaries = all.map((s) => this.summary(s, player.id, today))
+    const summaries = this.byMonth(all, player, today)
     const xp = summaries.reduce((sum, s) => sum + s.xp, 0)
     const level = levelOf(xp)
 
@@ -203,7 +244,7 @@ export class StateService {
         xp,
         level,
         items: player.items,
-        chests: Math.max(0, level - 1 - player.items.length),
+        chests: Math.max(0, Math.min(level - 1, ITEMS.length) - player.items.length),
         offer: player.offer,
         streak: streakOf(myDays, today, myVacation),
         onVacation: myVacation?.has(today) ?? false,

@@ -7,9 +7,10 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common'
-import { and, eq, inArray, isNull, or } from 'drizzle-orm'
+import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm'
 import {
   addDays,
+  dueBefore,
   ITEMS,
   itemById,
   levelOf,
@@ -19,7 +20,16 @@ import {
   type Rewards,
 } from '@levelup/shared'
 import type { Db } from '../db/database.js'
-import { checks, invites, players, quests, seasons, teams, vacations } from '../db/schema.js'
+import {
+  checks,
+  invites,
+  players,
+  quests,
+  seasonPlayers,
+  seasons,
+  teams,
+  vacations,
+} from '../db/schema.js'
 import { DB } from '../tokens.js'
 import type { Player } from './auth.guard.js'
 import { StateService } from './state.service.js'
@@ -100,6 +110,9 @@ export class GameService {
         tx.update(seasons).set({ bronze, silver, gold }).where(eq(seasons.id, to.id)).run()
       }
       tx.update(players).set({ teamId }).where(eq(players.id, player.id)).run()
+      tx.delete(seasonPlayers)
+        .where(and(eq(seasonPlayers.seasonId, from.id), eq(seasonPlayers.playerId, player.id)))
+        .run()
       tx.delete(invites).where(eq(invites.teamId, player.teamId)).run()
     })
   }
@@ -119,6 +132,8 @@ export class GameService {
     const perWeek = quest.type === 'repeat' ? quest.perWeek : 1
     const count = this.db.select().from(quests).where(eq(quests.seasonId, season.id)).all().length
     if (count >= 40) throw new ConflictException('Trop de quêtes pour un seul mois.')
+    // Choisie en début de mois, une quête compte pour le mois entier.
+    const startDate = today.slice(8) <= '03' ? `${season.month}-01` : today
     this.db
       .insert(quests)
       .values({
@@ -128,8 +143,8 @@ export class GameService {
         secret: shared ? false : secret,
         perWeek,
         peakPerWeek: perWeek,
-        // Choisie en début de mois, une quête compte pour le mois entier.
-        startDate: today.slice(8) <= '03' ? `${season.month}-01` : today,
+        startDate,
+        since: startDate,
       })
       .run()
   }
@@ -152,23 +167,50 @@ export class GameService {
     return row
   }
 
+  /** Alléger ne vaut que pour les jours qui restent. */
   lighten(player: Player, id: number, perWeek: number): void {
+    const today = this.read.today()
     const { quest, month } = this.quest(player, id)
-    if (month !== monthOf(this.read.today()) || quest.type !== 'repeat') {
-      throw new BadRequestException('Cette quête ne peut pas être modifiée.')
+    if (month !== monthOf(today) || quest.type !== 'repeat' || perWeek >= quest.perWeek) {
+      throw new BadRequestException('On ne peut qu’alléger une quête répétée du mois.')
     }
-    this.db.update(quests).set({ perWeek }).where(eq(quests.id, id)).run()
+    this.db
+      .update(quests)
+      .set({ perWeek, ...this.freeze(quest, month, today) })
+      .where(eq(quests.id, id))
+      .run()
   }
 
-  /** Sans coche, la quête disparaît ; sinon ce qui a été gagné reste. */
+  /** Ajoutée le jour même et jamais cochée, la quête disparaît ; sinon le passé reste compté. */
   removeQuest(player: Player, id: number): void {
-    const { month } = this.quest(player, id)
-    if (month !== monthOf(this.read.today())) {
-      throw new BadRequestException('Cette saison est terminée.')
-    }
+    const today = this.read.today()
+    const { quest, month } = this.quest(player, id)
+    if (month !== monthOf(today)) throw new BadRequestException('Cette saison est terminée.')
     const used = this.db.select().from(checks).where(eq(checks.questId, id)).get()
-    if (used) this.db.update(quests).set({ retired: true }).where(eq(quests.id, id)).run()
-    else this.db.delete(quests).where(eq(quests.id, id)).run()
+    const carried = this.freeze(quest, month, today)
+    if (!used && carried.carried === 0) this.db.delete(quests).where(eq(quests.id, id)).run()
+    else {
+      this.db
+        .update(quests)
+        .set({ retired: true, ...carried })
+        .where(eq(quests.id, id))
+        .run()
+    }
+  }
+
+  private freeze(quest: typeof quests.$inferSelect, month: string, today: string) {
+    const ids = quest.ownerId === null ? this.memberIds(quest.seasonId) : [quest.ownerId]
+    const vacations = this.read.vacationDays(ids, today)
+    return { carried: dueBefore(quest, today, month, vacations), since: today }
+  }
+
+  private memberIds(seasonId: number): number[] {
+    return this.db
+      .select()
+      .from(seasonPlayers)
+      .where(eq(seasonPlayers.seasonId, seasonId))
+      .all()
+      .map((m) => m.playerId)
   }
 
   check(player: Player, id: number, date: string, done: boolean, amount: number): void {
@@ -193,7 +235,8 @@ export class GameService {
       .values({ questId: id, playerId: player.id, date, amount: value })
       .onConflictDoUpdate({
         target: [checks.questId, checks.playerId, checks.date],
-        set: { amount: value },
+        // Un compteur s'additionne au fil de la journée.
+        set: { amount: quest.type === 'counter' ? sql`${checks.amount} + ${value}` : 1 },
       })
       .run()
   }

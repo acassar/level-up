@@ -73,6 +73,7 @@ export interface QuestView {
   unit: string
   ownerId: number | null
   secret: boolean
+  startDate: string
   /** Jours cochés par moi. */
   myDates: string[]
   /** Quête commune : jours cochés par l'autre. */
