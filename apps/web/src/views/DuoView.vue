@@ -1,0 +1,108 @@
+<script setup lang="ts">
+import type { InviteResult } from '@levelup/shared'
+import { ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import HeroArt from '@/components/HeroArt.vue'
+import { useGame } from '@/stores/game'
+
+const game = useGame()
+const route = useRoute()
+const router = useRouter()
+const code = ref(typeof route.query.code === 'string' ? route.query.code : '')
+const invite = ref<InviteResult | null>(null)
+const copied = ref(false)
+
+async function create() {
+  invite.value = (await game.invite()) ?? null
+}
+async function share() {
+  if (!invite.value) return
+  const url = `${location.origin}/duo?code=${invite.value.code}`
+  if (navigator.share) await navigator.share({ title: 'Level up', url }).catch(() => {})
+  else {
+    await navigator.clipboard.writeText(url)
+    copied.value = true
+  }
+}
+async function join() {
+  if (await game.join(code.value)) {
+    code.value = ''
+    await router.replace('/duo')
+  }
+}
+const when = (date: string) => (date === game.today ? 'aujourd’hui' : `le ${Number(date.slice(8))}`)
+</script>
+
+<template>
+  <main v-if="game.state" class="page">
+    <template v-if="game.state.partner">
+      <h1>{{ game.state.me.name }} et {{ game.state.partner.name }}</h1>
+      <div class="pair">
+        <div v-for="p in [game.state.me, game.state.partner]" :key="p.id" class="card center">
+          <HeroArt :color="p.color" :equipped="p.equipped" :label="p.name" />
+          <strong>{{ p.name }}</strong>
+        </div>
+      </div>
+      <p class="card">
+        Ensemble : {{ game.state.season.damage }} dégâts. Bronze à
+        {{ game.state.season.thresholds.bronze }}.
+      </p>
+      <h2>Le fil du mois</h2>
+      <p v-if="!game.state.feed.length" class="muted">
+        Rien pour l’instant. Qui frappe en premier ?
+      </p>
+      <ul>
+        <li v-for="f in game.state.feed" :key="f.id" class="card">
+          <strong>
+            {{ f.playerId === game.state.me.id ? 'Toi' : game.state.partner.name }} : {{ f.title }}
+          </strong>
+          <p class="muted">
+            +{{ f.damage }} dégâts · {{ when(f.date) }}<template v-if="f.combo"> · combo</template>
+          </p>
+        </li>
+      </ul>
+    </template>
+
+    <template v-else>
+      <h1>Jouer à deux</h1>
+      <p>Un boss commun, des coffres communs, et un bonus quand vous agissez ensemble.</p>
+      <div v-if="invite" class="card center">
+        <p class="muted">Ton code d’invitation</p>
+        <p class="code">{{ invite.code.slice(0, 3) }}-{{ invite.code.slice(3) }}</p>
+        <p class="muted">Valable 7 jours, pour une seule personne.</p>
+        <button type="button" class="second" @click="share">
+          {{ copied ? 'Lien copié' : 'Partager le lien' }}
+        </button>
+      </div>
+      <button v-else type="button" class="cta" :disabled="game.busy" @click="create">
+        Inviter mon binôme
+      </button>
+      <form class="join" @submit.prevent="join">
+        <label class="field">
+          Tu as reçu un code ?
+          <input v-model="code" required maxlength="12" autocapitalize="characters" />
+        </label>
+        <button type="submit" class="second" :disabled="game.busy">Rejoindre</button>
+      </form>
+      <RouterLink to="/coffres">Continuer en solo</RouterLink>
+    </template>
+  </main>
+</template>
+
+<style scoped>
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.code {
+  font-family: 'Baloo 2 Variable', system-ui, sans-serif;
+  font-size: 36px;
+  letter-spacing: 4px;
+}
+.join {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+</style>

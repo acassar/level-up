@@ -1,0 +1,134 @@
+:root {
+  --bg: #16132b;
+  --card: #221e3f;
+  --nav: #1d1937;
+  --raised: #3a3466;
+  --accent: #c8f94a;
+  --text: #f4f2ff;
+  --muted: #b5b0d6;
+  --ink: #16132b;
+  color-scheme: dark;
+  font-family: 'Nunito Variable', system-ui, sans-serif;
+  font-weight: 600;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+h1,
+h2 {
+  font-family: 'Baloo 2 Variable', system-ui, sans-serif;
+  line-height: 1.15;
+  margin: 0;
+}
+h1 {
+  font-size: 28px;
+}
+h2 {
+  font-size: 19px;
+}
+p {
+  margin: 0;
+}
+ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+button {
+  font: inherit;
+  cursor: pointer;
+}
+button:disabled {
+  cursor: progress;
+}
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.page {
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100dvh;
+  padding: calc(20px + env(safe-area-inset-top)) 18px calc(96px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.card {
+  background: var(--card);
+  border-radius: 18px;
+  padding: 14px;
+}
+.center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+.muted {
+  color: var(--muted);
+  font-size: 13px;
+}
+.cta,
+.second {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  border: 0;
+  border-radius: 16px;
+  padding: 0 16px;
+  font-weight: 800;
+}
+.cta {
+  background: var(--accent);
+  color: var(--ink);
+  font-family: 'Baloo 2 Variable', system-ui, sans-serif;
+  font-size: 19px;
+}
+.second {
+  background: var(--raised);
+  color: var(--text);
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 800;
+  font-size: 14px;
+}
+input {
+  min-height: 48px;
+  width: 100%;
+  border-radius: 14px;
+  border: 2px solid #6b64a8;
+  background: var(--card);
+  color: var(--text);
+  padding: 0 14px;
+  font: inherit;
+  font-size: 16px;
+}

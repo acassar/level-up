@@ -46,9 +46,9 @@ describe('API (e2e)', () => {
     ) => {
       const sent = request(app.getHttpServer())[method](`/api${url}`).set(auth)
       const response = await (body ? sent.send(body) : sent)
-      const info = `${url} ${JSON.stringify(response.body)}`
-      if (status) expect(response.status, info).toBe(status)
-      else expect(response.status, info).toBeLessThan(300)
+      const got = { url, status: response.status, body: response.body as unknown }
+      if (status) expect(got).toMatchObject({ status })
+      else expect(got).not.toMatchObject({ status: expect.toSatisfy((s: number) => s >= 300) })
       return response.body as State
     }
     return { call, state: () => call('get', '/state') }

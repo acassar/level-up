@@ -1,0 +1,108 @@
+import type { InviteResult, QuestInput, RegisterResult, Rewards, State } from '@levelup/shared'
+import { defineStore } from 'pinia'
+import { computed, ref } from 'vue'
+import { api, ApiError, session } from '@/api'
+
+export interface Hit {
+  damage: number
+  combo: boolean
+  tier: State['season']['tier'] | null
+  level: number | null
+}
+
+export const useGame = defineStore('game', () => {
+  const state = ref<State | null>(null)
+  const error = ref('')
+  const hit = ref<Hit | null>(null)
+  const busy = ref(false)
+  /** Numéro de la dernière demande : une réponse en retard n'écrase pas une plus récente. */
+  let latest = 0
+
+  const hasSession = () => session.token !== null
+
+  async function run<T>(work: () => Promise<T>): Promise<T | undefined> {
+    error.value = ''
+    busy.value = true
+    try {
+      return await work()
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) {
+        session.token = null
+        state.value = null
+        location.assign('/bienvenue')
+      }
+      error.value = e instanceof Error ? e.message : String(e)
+      return undefined
+    } finally {
+      busy.value = false
+    }
+  }
+
+  async function send(method: string, url: string, body?: unknown): Promise<boolean> {
+    const mine = ++latest
+    const next = await run(() => api<State>(method, url, body))
+    if (next && mine === latest) state.value = next
+    return next !== undefined
+  }
+
+  const load = () => send('GET', '/state')
+
+  async function register(name: string, color: string): Promise<boolean> {
+    const result = await run(() => api<RegisterResult>('POST', '/players', { name, color }))
+    if (!result) return false
+    session.token = result.token
+    state.value = result.state
+    return true
+  }
+
+  async function recover(token: string): Promise<boolean> {
+    session.token = token
+    state.value = null
+    return load()
+  }
+
+  async function check(id: number, date: string, done: boolean, amount = 1): Promise<void> {
+    const before = state.value
+    if (!(await send('PUT', `/quests/${id}/check`, { date, done, amount }))) return
+    const after = state.value
+    if (!done || !before || !after || before.season.month !== after.season.month) return
+    const damage = after.season.damage - before.season.damage
+    if (damage <= 0) return
+    hit.value = {
+      damage,
+      combo: isCombo(before, after),
+      tier: after.season.tier !== before.season.tier ? after.season.tier : null,
+      level: after.me.level > before.me.level ? after.me.level : null,
+    }
+  }
+
+  return {
+    state,
+    error,
+    hit,
+    busy,
+    today: computed(() => state.value?.today ?? ''),
+    hasSession,
+    load,
+    register,
+    recover,
+    check,
+    join: (code: string) => send('POST', '/team/join', { code }),
+    leave: () => send('POST', '/team/leave'),
+    invite: () => run(() => api<InviteResult>('POST', '/team/invite')),
+    setRewards: (rewards: Rewards) => send('PUT', '/season/rewards', rewards),
+    addQuest: (quest: QuestInput) => send('POST', '/quests', quest),
+    lighten: (id: number, perWeek: number) => send('PATCH', `/quests/${id}`, { perWeek }),
+    removeQuest: (id: number) => send('DELETE', `/quests/${id}`),
+    openChest: () => send('POST', '/chest/open'),
+    pick: (itemId: string) => send('POST', '/chest/pick', { itemId }),
+    equip: (itemIds: string[]) => send('PUT', '/equipment', { itemIds }),
+    vacation: (on: boolean) => send('PUT', '/vacation', { on }),
+  }
+})
+
+/** Un combo vient de tomber quand le fil en compte un de plus. */
+function isCombo(before: State, after: State): boolean {
+  const combos = (s: State) => s.feed.filter((f) => f.combo).length
+  return combos(after) > combos(before)
+}
