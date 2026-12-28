@@ -11,8 +11,7 @@ const chosen = computed(() => new Set(game.state?.quests.map((q) => q.title)))
 const ideas = computed(() => QUEST_IDEAS.filter((i) => i.category === category.value))
 
 function add(idea: QuestIdea) {
-  const { category: _, ...quest } = idea
-  void game.addQuest(quest)
+  void game.addQuest(idea)
 }
 </script>
 

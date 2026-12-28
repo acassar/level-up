@@ -132,3 +132,14 @@ input {
   font: inherit;
   font-size: 16px;
 }
+.bar {
+  width: 100%;
+  border-radius: 99px;
+  background: var(--raised);
+  overflow: hidden;
+}
+.bar span {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+}

@@ -22,7 +22,9 @@ function toggle(item: Item) {
   <main v-if="game.state" class="page">
     <RouterLink to="/perso">Retour</RouterLink>
     <div>
-      <p class="muted">{{ owned.length }} objets sur {{ ITEMS.length }}</p>
+      <p class="muted">
+        {{ owned.length }} {{ owned.length > 1 ? 'objets' : 'objet' }} sur {{ ITEMS.length }}
+      </p>
       <h1>Ta garde-robe</h1>
     </div>
     <div class="center">
