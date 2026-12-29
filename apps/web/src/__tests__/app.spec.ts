@@ -94,12 +94,21 @@ describe('app', () => {
     )
     vi.stubGlobal('fetch', fetch)
     const { wrapper } = await open('/')
-    expect(wrapper.text()).toContain('Le Grand Flemmard')
-    expect(wrapper.text()).toContain('encore 18 % pour le palier bronze')
+    // Solo : mon perso et la prochaine récompense d'abord.
+    expect(wrapper.text()).toContain('Bandeau de champion') // le Lièvre est déjà là
+    expect(wrapper.text()).toContain('encore 160 XP en Athlète')
 
     await wrapper.get('button[aria-label="Marcher 30 minutes : à faire"]').trigger('click')
     await flushPromises()
     expect(wrapper.get('[role="dialog"]').text()).toContain('+25 dégâts')
+  })
+
+  it('montre le boss côté Duo', async () => {
+    localStorage.setItem('levelup.token', state.me.token)
+    vi.stubGlobal('fetch', () => Promise.resolve(Response.json(state)))
+    const { wrapper } = await open('/duo')
+    expect(wrapper.text()).toContain('Le Grand Flemmard')
+    expect(wrapper.text()).toContain('encore 18 % pour le palier bronze')
   })
 })
 

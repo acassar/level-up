@@ -56,26 +56,35 @@ export const ITEMS: readonly Item[] = [
   theme('milky-way', 'Voie lactée'),
 ]
 
-/** Objets de métier : ils se méritent à un niveau précis, jamais dans les malles. */
-export const SKILL_ITEMS: Record<Skill, readonly [Item, Item]> = {
+/** Familiers et objets de métier : ils se méritent à un niveau précis, jamais dans les malles. */
+export const SKILL_ITEMS: Record<Skill, readonly [Item, Item, Item]> = {
   athlete: [
+    companion('sprint-hare', 'Lièvre de sprint'),
     outfit('champion-band', 'Bandeau de champion', 'head'),
     outfit('winged-sneakers', 'Baskets ailées', 'feet'),
   ],
   scholar: [
+    companion('library-mouse', 'Souris de bibliothèque'),
     outfit('scholar-cap', 'Toque d’érudit', 'head'),
     outfit('grimoire', 'Grimoire', 'hands'),
   ],
   sage: [
+    companion('zen-sloth', 'Paresseux zen'),
     outfit('calm-beads', 'Collier du calme', 'neck'),
     outfit('star-cape', 'Cape étoilée', 'back'),
   ],
   artisan: [
+    companion('workshop-beaver', 'Castor bricoleur'),
     outfit('apron', 'Tablier d’atelier', 'body'),
     outfit('hammer', 'Marteau fétiche', 'hands'),
   ],
-  artist: [outfit('beret', 'Béret', 'head'), outfit('paint-palette', 'Palette', 'hands')],
+  artist: [
+    companion('chameleon', 'Caméléon peintre'),
+    outfit('beret', 'Béret', 'head'),
+    outfit('paint-palette', 'Palette', 'hands'),
+  ],
   friend: [
+    companion('loyal-puppy', 'Chiot fidèle'),
     outfit('heart-badge', 'Écusson du cœur', 'body'),
     companion('messenger-dove', 'Colombe messagère'),
   ],

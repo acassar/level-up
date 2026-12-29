@@ -234,7 +234,7 @@ describe('API (e2e)', () => {
       state = await alix.call('put', `/quests/${id}/check`, { date, done: true })
     }
     expect(state.me.skills).toMatchObject({ scholar: 400, athlete: 0 })
-    expect(state.me.items).toEqual(['scholar-cap'])
+    expect(state.me.items).toEqual(['library-mouse', 'scholar-cap'])
     expect(state.me.chests).toBe(0)
     const worn = await alix.call('put', '/equipment', { itemIds: ['scholar-cap'] })
     expect(worn.me.equipped).toEqual(['scholar-cap'])

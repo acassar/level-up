@@ -1,34 +1,24 @@
 <script setup lang="ts">
-import { bossOf, daysInMonth, TIER_RATIO, XP_PER_LEVEL } from '@levelup/shared'
+import { daysInMonth, SKILL_INFO, skillLevel, SKILLS, XP_PER_LEVEL } from '@levelup/shared'
 import { computed, ref } from 'vue'
-import BossArt from '@/components/BossArt.vue'
 import HeroArt from '@/components/HeroArt.vue'
+import NextReward from '@/components/NextReward.vue'
 import ProgressBar from '@/components/ProgressBar.vue'
 import QuestRow from '@/components/QuestRow.vue'
-import TierBar from '@/components/TierBar.vue'
-import { monthName, percent, weekOf } from '@/format'
+import SideSwitch from '@/components/SideSwitch.vue'
+import { monthName, weekOf } from '@/format'
 import { useGame } from '@/stores/game'
 
 const game = useGame()
 const state = computed(() => game.state)
-const boss = computed(() => bossOf(state.value?.season.month ?? '2027-01'))
 const left = computed(() => {
   const s = state.value
   return s ? daysInMonth(s.season.month) - Number(s.today.slice(8)) : 0
 })
-const next = computed(() => {
-  const s = state.value?.season
-  if (!s || !s.planned) return 'Choisis tes quêtes pour réveiller le boss.'
-  const step = (
-    [
-      ['bronze', TIER_RATIO.bronze],
-      ['argent', TIER_RATIO.silver],
-      ['or', TIER_RATIO.gold],
-    ] as const
-  ).find(([, at]) => s.progress < at - 1e-9)
-  return step
-    ? `encore ${percent(step[1]) - percent(s.progress)} % pour le palier ${step[0]}`
-    : 'palier or atteint !'
+// Les trois métiers les plus travaillés : ce qui fait le perso de chacun.
+const top = computed(() => {
+  const xp = state.value?.me.skills
+  return xp ? [...SKILLS].sort((a, b) => xp[b] - xp[a]).slice(0, 3) : []
 })
 const week = computed(() => {
   const s = state.value
@@ -57,25 +47,31 @@ function dismiss(month: string) {
 
 <template>
   <main v-if="state" class="page">
-    <header class="row">
+    <SideSwitch />
+    <div>
+      <p class="muted">{{ monthName(state.season.month) }} · encore {{ left }} jours</p>
+      <h1>Salut {{ state.me.name }}</h1>
+    </div>
+
+    <section class="card center" aria-label="Ton perso">
       <RouterLink to="/perso" aria-label="Voir mon perso">
-        <HeroArt :color="state.me.color" :equipped="state.me.equipped" :size="56" />
+        <HeroArt :color="state.me.color" :equipped="state.me.equipped" :size="150" />
       </RouterLink>
-      <div class="grow">
-        <p class="muted">{{ monthName(state.season.month) }} · encore {{ left }} jours</p>
-        <h1>Salut {{ state.me.name }}</h1>
+      <h2>Niveau {{ state.me.level }}</h2>
+      <ProgressBar
+        class="wide"
+        :value="state.me.xp % XP_PER_LEVEL"
+        :max="XP_PER_LEVEL"
+        label="XP"
+      />
+      <small class="muted">{{ state.me.xp % XP_PER_LEVEL }} / {{ XP_PER_LEVEL }} XP</small>
+      <div class="jobs">
+        <span v-for="id in top" :key="id" :style="{ color: SKILL_INFO[id].color }">
+          {{ SKILL_INFO[id].name }} {{ skillLevel(state.me.skills[id]) }}
+        </span>
       </div>
-      <div class="level">
-        <strong>Niveau {{ state.me.level }}</strong>
-        <ProgressBar
-          :value="state.me.xp % XP_PER_LEVEL"
-          :max="XP_PER_LEVEL"
-          label="XP"
-          :height="8"
-        />
-        <small class="muted">{{ state.me.xp % XP_PER_LEVEL }} / {{ XP_PER_LEVEL }} XP</small>
-      </div>
-    </header>
+    </section>
+    <NextReward :xp="state.me.skills" />
 
     <p v-if="state.me.onVacation" class="card">Mode vacances : le boss fait la sieste.</p>
     <RouterLink
@@ -88,13 +84,6 @@ function dismiss(month: string) {
     </RouterLink>
     <RouterLink v-if="state.me.chests" class="second" to="/malle">Une malle à ouvrir</RouterLink>
 
-    <section class="card center" aria-label="Boss du mois">
-      <BossArt :name="boss.name" :color="boss.color" />
-      <h2>{{ boss.name }}</h2>
-      <TierBar :progress="state.season.progress" />
-      <p class="muted" aria-live="polite">{{ percent(state.season.progress) }} % · {{ next }}</p>
-    </section>
-
     <RouterLink class="week" to="/semaine" aria-label="Voir ma semaine">
       <span
         v-for="d in week"
@@ -106,7 +95,7 @@ function dismiss(month: string) {
     </RouterLink>
 
     <div class="row">
-      <h2>Tes coups du jour</h2>
+      <h2>Tes quêtes du jour</h2>
       <strong class="streak">Série : {{ state.me.streak.current }} j</strong>
     </div>
     <ul v-if="state.quests.length">
@@ -126,12 +115,13 @@ function dismiss(month: string) {
 </template>
 
 <style scoped>
-.grow {
-  flex: 1;
+.wide {
+  align-self: stretch;
 }
-.level {
-  width: 104px;
-  text-align: right;
+.jobs {
+  display: flex;
+  gap: 14px;
+  font-weight: 800;
 }
 .week {
   display: grid;

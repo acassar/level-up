@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { bossOf, monthOf, SKILL_INFO, SKILL_ITEM_LEVELS, SKILL_ITEMS } from '@levelup/shared'
 import { computed, nextTick, ref, watch } from 'vue'
+import HeroArt from '@/components/HeroArt.vue'
 import BossArt from '@/components/BossArt.vue'
 import { TIER_LABEL } from '@/format'
 import { useGame } from '@/stores/game'
@@ -27,13 +28,25 @@ watch(
 
 <template>
   <div v-if="game.hit" class="overlay center" role="dialog" aria-modal="true" aria-labelledby="hit">
-    <p class="damage">+{{ game.hit.damage }} dégâts</p>
-    <BossArt :name="boss.name" :color="boss.color" :size="180" />
+    <p v-if="game.hit.xp" class="damage">+{{ game.hit.xp }} XP</p>
+    <div class="versus">
+      <HeroArt
+        v-if="game.state"
+        :color="game.state.me.color"
+        :equipped="game.state.me.equipped"
+        :size="140"
+      />
+      <BossArt :name="boss.name" :color="boss.color" :size="110" />
+    </div>
+    <p>+{{ game.hit.damage }} dégâts au boss</p>
     <h1 id="hit">{{ game.hit.combo ? 'Coup combo !' : 'Coup porté !' }}</h1>
     <p v-if="game.hit.full">Ta part est déjà complète : ce coup compte pour ton XP.</p>
     <p v-if="game.hit.skill">
       {{ SKILL_INFO[game.hit.skill.id].name }} niveau {{ game.hit.skill.level }} !
-      <template v-if="unlocked">Objet débloqué : {{ unlocked.name }}.</template>
+      <template v-if="unlocked"
+        >{{ unlocked.kind === 'companion' ? 'Nouveau familier' : 'Objet débloqué' }} :
+        {{ unlocked.name }}.</template
+      >
     </p>
     <p v-if="game.hit.tier">Palier {{ TIER_LABEL[game.hit.tier] }} atteint.</p>
     <p v-if="game.hit.level">Niveau {{ game.hit.level }} : une malle t’attend.</p>
@@ -61,6 +74,11 @@ watch(
 }
 h1 {
   color: var(--accent);
+}
+.versus {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
 }
 button,
 .second {

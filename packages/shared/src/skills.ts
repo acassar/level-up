@@ -3,8 +3,8 @@ export const SKILLS = ['athlete', 'scholar', 'sage', 'artisan', 'artist', 'frien
 export type Skill = (typeof SKILLS)[number]
 
 export const SKILL_XP_PER_LEVEL = 200
-/** Niveaux de métier qui débloquent un objet : le premier, puis le second. */
-export const SKILL_ITEM_LEVELS = [3, 6] as const
+/** Niveaux de métier qui débloquent quelque chose : le familier, puis deux objets. */
+export const SKILL_ITEM_LEVELS = [2, 3, 6] as const
 
 export interface SkillInfo {
   name: string

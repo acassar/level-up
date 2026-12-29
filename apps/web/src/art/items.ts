@@ -151,6 +151,18 @@ const eyes = (x1: number, x2: number, y: number) =>
   `<circle cx="${x1}" cy="${y}" r="3.5" fill="#16132b"/><circle cx="${x2}" cy="${y}" r="3.5" fill="#16132b"/>`
 
 export const COMPANIONS: Record<string, string> = {
+  'sprint-hare':
+    '<g fill="#e8b96a"><ellipse cx="24" cy="14" rx="6" ry="14"/><ellipse cx="40" cy="14" rx="6" ry="14"/><circle cx="32" cy="40" r="19"/></g><circle cx="25" cy="37" r="3" fill="#16132b"/><circle cx="39" cy="37" r="3" fill="#16132b"/><circle cx="32" cy="47" r="3" fill="#ff5d73"/>',
+  'library-mouse':
+    '<g fill="#b9b6d6"><circle cx="17" cy="20" r="11"/><circle cx="47" cy="20" r="11"/><ellipse cx="32" cy="40" rx="19" ry="18"/></g><circle cx="25" cy="37" r="3" fill="#16132b"/><circle cx="39" cy="37" r="3" fill="#16132b"/><circle cx="32" cy="48" r="3" fill="#ff5d73"/><rect x="20" y="52" width="24" height="8" rx="2" fill="#6cc8ff"/>',
+  'zen-sloth':
+    '<circle cx="32" cy="34" r="24" fill="#a9855c"/><ellipse cx="32" cy="37" rx="18" ry="15" fill="#f0ddba"/><path d="M18 33l10 3M46 33l-10 3" stroke="#6b4b2c" stroke-width="7" stroke-linecap="round"/><path d="M22 34q3 3 6 0M36 34q3 3 6 0" fill="none" stroke="#16132b" stroke-width="2.5"/><path d="M27 45q5 4 10 0" fill="none" stroke="#16132b" stroke-width="2.5"/>',
+  'workshop-beaver':
+    '<g fill="#a5683a"><circle cx="17" cy="18" r="7"/><circle cx="47" cy="18" r="7"/><circle cx="32" cy="35" r="21"/></g><circle cx="24" cy="31" r="3" fill="#16132b"/><circle cx="40" cy="31" r="3" fill="#16132b"/><ellipse cx="32" cy="41" rx="6" ry="4" fill="#16132b"/><path d="M27 46h10v10H27zM32 46v10" fill="#fff" stroke="#8d6a40" stroke-width="1"/>',
+  chameleon:
+    '<path d="M10 44q0-30 28-28 18 2 18 18l-10 4q-2 14-22 14-10 0-14-8z" fill="#7ccf4a"/><circle cx="40" cy="27" r="8" fill="#ffd166"/><circle cx="41" cy="27" r="3" fill="#16132b"/><path d="M14 50q-10 2-8-8 6-4 7 2" fill="none" stroke="#7ccf4a" stroke-width="5" stroke-linecap="round"/><circle cx="24" cy="30" r="4" fill="#f2739a"/><circle cx="22" cy="42" r="3" fill="#6cc8ff"/>',
+  'loyal-puppy':
+    '<circle cx="32" cy="35" r="20" fill="#f0ddba"/><g fill="#a5683a"><ellipse cx="13" cy="30" rx="7" ry="15"/><ellipse cx="51" cy="30" rx="7" ry="15"/></g><circle cx="25" cy="32" r="3" fill="#16132b"/><circle cx="39" cy="32" r="3" fill="#16132b"/><ellipse cx="32" cy="41" rx="5" ry="4" fill="#16132b"/><path d="M29 49q3 8 6 0z" fill="#ff5d73"/>',
   'messenger-dove':
     '<path d="M12 36q8 18 30 12l12 6-4-16q6-4 4-12l8-4-10-4q-10-6-14 6-8-16-24-14 2 14 14 18z" fill="#fff"/><circle cx="48" cy="20" r="2.5" fill="#16132b"/><rect x="24" y="38" width="12" height="9" rx="1" fill="#ffd166"/>',
   'pocket-fox': `<path d="M10 10l14 10h16L54 10l-4 28-18 18-18-18z" fill="#ff8a65"/>${eyes(24, 40, 32)}<circle cx="32" cy="46" r="4" fill="#16132b"/>`,

@@ -14,6 +14,7 @@ import { api, ApiError, session } from '@/api'
 
 export interface Hit {
   damage: number
+  xp: number
   combo: boolean
   tier: State['season']['tier'] | null
   level: number | null
@@ -91,6 +92,7 @@ export const useGame = defineStore('game', () => {
     if (damage <= 0) return
     hit.value = {
       damage,
+      xp: after.me.xp - before.me.xp,
       combo: isCombo(before, after),
       tier: after.season.tier !== before.season.tier ? after.season.tier : null,
       level: after.me.level > before.me.level ? after.me.level : null,

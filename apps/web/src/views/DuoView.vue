@@ -1,8 +1,19 @@
 <script setup lang="ts">
-import { SKILL_INFO, skillLevel, SKILLS, type InviteResult, type SkillXp } from '@levelup/shared'
-import { ref } from 'vue'
+import {
+  bossOf,
+  TIER_RATIO,
+  SKILL_INFO,
+  skillLevel,
+  SKILLS,
+  type InviteResult,
+  type SkillXp,
+} from '@levelup/shared'
+import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import BossArt from '@/components/BossArt.vue'
 import HeroArt from '@/components/HeroArt.vue'
+import SideSwitch from '@/components/SideSwitch.vue'
+import TierBar from '@/components/TierBar.vue'
 import { percent } from '@/format'
 import { useGame } from '@/stores/game'
 
@@ -31,6 +42,22 @@ async function join() {
     await router.replace('/duo')
   }
 }
+const boss = computed(() => bossOf(game.state?.season.month ?? '2027-01'))
+const next = computed(() => {
+  const s = game.state?.season
+  if (!s || !s.planned) return 'Choisis tes quêtes pour réveiller le boss.'
+  const step = (
+    [
+      ['bronze', TIER_RATIO.bronze],
+      ['argent', TIER_RATIO.silver],
+      ['or', TIER_RATIO.gold],
+    ] as const
+  ).find(([, at]) => s.progress < at - 1e-9)
+  return step
+    ? `encore ${percent(step[1]) - percent(s.progress)} % pour le palier ${step[0]}`
+    : 'palier or atteint !'
+})
+
 function best(xp: SkillXp) {
   const top = [...SKILLS].sort((a, b) => xp[b] - xp[a])[0]!
   return xp[top] ? `${SKILL_INFO[top].name} ${skillLevel(xp[top])}` : 'aucun métier'
@@ -44,8 +71,19 @@ const when = (date: string) => (date === game.today ? 'aujourd’hui' : `le ${Nu
 
 <template>
   <main v-if="game.state" class="page">
+    <SideSwitch />
+    <h1 v-if="game.state.partner">{{ game.state.me.name }} et {{ game.state.partner.name }}</h1>
+    <h1 v-else>Ton boss du mois</h1>
+    <section class="card center" aria-label="Boss du mois">
+      <BossArt :name="boss.name" :color="boss.color" />
+      <h2>{{ boss.name }}</h2>
+      <TierBar :progress="game.state.season.progress" />
+      <p class="muted" aria-live="polite">
+        {{ percent(game.state.season.progress) }} % · {{ next }}
+      </p>
+    </section>
+
     <template v-if="game.state.partner">
-      <h1>{{ game.state.me.name }} et {{ game.state.partner.name }}</h1>
       <div class="pair">
         <div v-for="p in [game.state.me, game.state.partner]" :key="p.id" class="card center">
           <HeroArt :color="p.color" :equipped="p.equipped" :label="p.name" />
@@ -54,10 +92,7 @@ const when = (date: string) => (date === game.today ? 'aujourd’hui' : `le ${Nu
           <small v-if="shareOf(p.id) !== null">{{ shareOf(p.id) }} % de sa part</small>
         </div>
       </div>
-      <p class="card">
-        Ensemble : {{ percent(game.state.season.progress) }} % contre le boss, la moyenne de vos
-        deux parts. Bronze à 50 %.
-      </p>
+      <p class="muted">Le boss avance selon la moyenne de vos deux parts.</p>
       <h2>Le fil du mois</h2>
       <p v-if="!game.state.feed.length" class="muted">
         Rien pour l’instant. Qui frappe en premier ?
@@ -75,7 +110,7 @@ const when = (date: string) => (date === game.today ? 'aujourd’hui' : `le ${Nu
     </template>
 
     <template v-else>
-      <h1>Jouer à deux</h1>
+      <h2>Jouer à deux</h2>
       <p>Un boss commun, des coffres communs, et un bonus quand vous agissez ensemble.</p>
       <div v-if="invite" class="card center">
         <p class="muted">Ton code d’invitation</p>

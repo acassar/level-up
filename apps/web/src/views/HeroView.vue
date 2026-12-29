@@ -3,6 +3,7 @@ import { XP_PER_LEVEL } from '@levelup/shared'
 import { computed } from 'vue'
 import HeroArt from '@/components/HeroArt.vue'
 import ProgressBar from '@/components/ProgressBar.vue'
+import FamiliarList from '@/components/FamiliarList.vue'
 import SkillList from '@/components/SkillList.vue'
 import { percent } from '@/format'
 import { useGame } from '@/stores/game'
@@ -40,6 +41,7 @@ const mine = computed(
       Ce mois-ci, tu as fait {{ percent(mine) }} % de ta part.
     </p>
     <SkillList :xp="game.state.me.skills" />
+    <FamiliarList />
     <RouterLink class="second" to="/garde-robe">Garde-robe</RouterLink>
     <RouterLink class="second" to="/reglages">Réglages</RouterLink>
     <p class="muted center">Les objets changent ton allure, pas tes dégâts.</p>

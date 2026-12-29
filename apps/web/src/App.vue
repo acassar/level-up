@@ -9,10 +9,9 @@ const game = useGame()
 const route = useRoute()
 
 const nav = [
-  { to: '/', label: 'Aujourd’hui' },
+  { to: '/', label: 'Aujourd’hui', also: '/duo' },
   { to: '/quetes', label: 'Quêtes' },
-  { to: '/perso', label: 'Moi' },
-  { to: '/duo', label: 'Duo' },
+  { to: '/perso', label: 'Perso' },
   { to: '/trophees', label: 'Trophées' },
 ]
 const showNav = computed(() => !['/bienvenue', '/malle'].includes(route.path) && !!game.state)
@@ -54,6 +53,7 @@ onUnmounted(() => {
       :to="item.to"
       active-class=""
       exact-active-class="on"
+      :class="{ on: route.path === item.also }"
     >
       {{ item.label }}
     </RouterLink>
