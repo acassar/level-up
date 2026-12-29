@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { percent } from '@/format'
 import ProgressBar from './ProgressBar.vue'
 
 defineProps<{ progress: number }>()
@@ -13,7 +14,7 @@ const marks = [
   <div class="tiers">
     <div class="track">
       <ProgressBar
-        :value="Math.round(progress * 100)"
+        :value="percent(progress)"
         :max="100"
         :height="16"
         color="#ff5d73"

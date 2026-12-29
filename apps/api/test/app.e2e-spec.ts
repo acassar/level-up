@@ -147,7 +147,7 @@ describe('API (e2e)', () => {
     expect(joined.quests).toHaveLength(1)
 
     const seen = await alix.state()
-    expect(seen.quests[0]!.title).toBe('Quête secrète')
+    expect(seen.quests[0]).toMatchObject({ title: 'Quête secrète', skill: null })
     const secretId = seen.quests[0]!.id
     await alix.call('put', `/quests/${secretId}/check`, { date: '2027-01-01', done: true }, 404)
 

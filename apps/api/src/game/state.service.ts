@@ -230,7 +230,7 @@ export class StateService {
           title: hidden ? 'Quête secrète' : quest.title,
           type: quest.type,
           difficulty: quest.difficulty,
-          skill: quest.skill,
+          skill: hidden ? null : quest.skill,
           perWeek: quest.perWeek,
           target: quest.target,
           unit: hidden ? '' : quest.unit,

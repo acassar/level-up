@@ -17,6 +17,8 @@ export interface Hit {
   combo: boolean
   tier: State['season']['tier'] | null
   level: number | null
+  /** Ta part est déjà complète : le boss n’avance plus avec ce coup. */
+  full: boolean
   skill: { id: Skill; level: number } | null
 }
 
@@ -93,6 +95,7 @@ export const useGame = defineStore('game', () => {
       tier: after.season.tier !== before.season.tier ? after.season.tier : null,
       level: after.me.level > before.me.level ? after.me.level : null,
       skill: skillUp(before, after),
+      full: shareOf(before) >= 1 && shareOf(after) >= 1,
     }
   }
 
@@ -120,6 +123,9 @@ export const useGame = defineStore('game', () => {
     vacation: (on: boolean) => send('PUT', '/vacation', { on }),
   }
 })
+
+const shareOf = (s: State) =>
+  s.season.shares.find((share) => share.playerId === s.me.id)?.progress ?? 0
 
 function skillUp(before: State, after: State): Hit['skill'] {
   const id = SKILLS.find((s) => skillLevel(after.me.skills[s]) > skillLevel(before.me.skills[s]))

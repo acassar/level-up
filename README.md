@@ -9,7 +9,7 @@ installable, sans mot de passe.
 | ---------------- | --------------------------------------------------------------------------------------------- |
 | Quêtes           | Répétée (1 à 7 fois par semaine), unique, ou compteur. Une quête compteur vaut 4 réussites    |
 | Difficulté       | Facile 10, moyenne 25, épique 50 : dégâts et XP d'une réussite                                |
-| Paliers du boss  | Bronze 50 % des dégâts prévus, argent 70 %, or 90 %. Un coffre (récompense réelle) par palier |
+| Paliers du boss  | 50 % bronze, 70 % argent, 90 % or (moyenne de la part accomplie par chacun)                   |
 | Bonus de palier  | 100, 200 ou 300 XP à la fin du mois                                                           |
 | Niveaux          | Un tous les 500 XP. Chacun ouvre une malle : 3 objets au hasard, on en garde un               |
 | Combo            | Quête commune cochée par les deux le même jour : +50 % de dégâts et +10 XP chacun             |

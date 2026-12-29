@@ -73,7 +73,8 @@ export interface QuestView {
   title: string
   type: QuestType
   difficulty: Difficulty
-  skill: Skill
+  /** null : quête secrète de l’autre. */
+  skill: Skill | null
   perWeek: number
   target: number
   unit: string

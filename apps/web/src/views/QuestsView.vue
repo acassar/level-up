@@ -40,7 +40,10 @@ function add(idea: QuestIdea) {
         <RouterLink class="card row quest" :to="`/quetes/${q.id}`">
           <span>
             <strong>{{ q.title }}</strong><br />
-            <small class="muted">{{ SKILL_INFO[q.skill].name }} · {{ frequency(q) }}</small>
+            <small class="muted"
+              ><template v-if="q.skill">{{ SKILL_INFO[q.skill].name }} · </template>
+              {{ frequency(q) }}</small
+            >
           </span>
           <small class="muted">
             {{

@@ -30,6 +30,7 @@ watch(
     <p class="damage">+{{ game.hit.damage }} dégâts</p>
     <BossArt :name="boss.name" :color="boss.color" :size="180" />
     <h1 id="hit">{{ game.hit.combo ? 'Coup combo !' : 'Coup porté !' }}</h1>
+    <p v-if="game.hit.full">Ta part est déjà complète : ce coup compte pour ton XP.</p>
     <p v-if="game.hit.skill">
       {{ SKILL_INFO[game.hit.skill.id].name }} niveau {{ game.hit.skill.level }} !
       <template v-if="unlocked">Objet débloqué : {{ unlocked.name }}.</template>

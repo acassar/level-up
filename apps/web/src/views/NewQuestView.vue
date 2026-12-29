@@ -17,7 +17,7 @@ const game = useGame()
 const router = useRouter()
 const title = ref('')
 const type = ref<QuestType>('repeat')
-const skill = ref<Skill>('athlete')
+const skill = ref<Skill | ''>('')
 const perWeek = ref(3)
 const target = ref(10)
 const unit = ref('')
@@ -40,6 +40,7 @@ const worth = computed(() => {
 })
 
 async function submit() {
+  if (!skill.value) return
   const added = await game.addQuest({
     title: title.value,
     type: type.value,
@@ -66,7 +67,8 @@ async function submit() {
       </label>
       <label class="field">
         Métier
-        <select v-model="skill">
+        <select v-model="skill" required>
+          <option value="" disabled>Choisis un métier</option>
           <option v-for="id in SKILLS" :key="id" :value="id">
             {{ SKILL_INFO[id].name }} · {{ SKILL_INFO[id].about }}
           </option>

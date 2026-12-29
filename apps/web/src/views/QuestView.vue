@@ -58,7 +58,8 @@ async function remove() {
         {{ quest.progress }} / {{ quest.target }} {{ quest.unit }}
       </template>
       <template v-else>{{ done.size }} fois sur {{ quest.expected }} attendues</template>
-      · {{ quest.damage }} dégâts · {{ SKILL_INFO[quest.skill].name }}
+      · {{ quest.damage }} dégâts
+      <template v-if="quest.skill"> · {{ SKILL_INFO[quest.skill].name }}</template>
     </p>
 
     <template v-if="mine">
