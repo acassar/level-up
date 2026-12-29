@@ -1,0 +1,21 @@
+{
+  "name": "levelup",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @levelup/shared build && pnpm --parallel --filter @levelup/shared --filter @levelup/api --filter @levelup/web dev",
+    "build": "pnpm -r build",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm --filter @levelup/shared build && pnpm -r typecheck",
+    "test": "pnpm --filter @levelup/shared build && pnpm -r test",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "prettier": "3.10.2"
+  }
+}
