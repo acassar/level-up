@@ -11,7 +11,8 @@ export type Tier = 'none' | 'bronze' | 'silver' | 'gold'
 export const DIFFICULTY_VALUE: Record<Difficulty, number> = { easy: 10, medium: 25, hard: 50 }
 export const TIER_RATIO = { bronze: 0.5, silver: 0.7, gold: 0.9 } as const
 export const TIER_XP: Record<Tier, number> = { none: 0, bronze: 100, silver: 200, gold: 300 }
-export const XP_PER_LEVEL = 500
+/** Au-delà, l'XP d'une journée compte pour moitié : des années de jeu restent comparables. */
+export const DAILY_XP = 200
 export const JOKERS_PER_MONTH = 2
 export const COMBO_XP = 10
 /** Une quête « compteur » vaut autant que quatre réussites, réparties sur sa progression. */
@@ -69,8 +70,16 @@ export interface SeasonScore {
 /** Jours de vacances par personne. */
 export type Vacations = ReadonlyMap<number, ReadonlySet<string>>
 
-export function levelOf(xp: number): number {
-  return 1 + Math.floor(xp / XP_PER_LEVEL)
+/** Rien ne se perd : passé le seuil du jour, chaque réussite rapporte encore la moitié. */
+function damp(awards: Award[]): void {
+  const days = new Map<string, number>()
+  for (const award of awards) {
+    const key = `${award.playerId} ${award.date}`
+    const before = days.get(key) ?? 0
+    days.set(key, before + award.xp)
+    const full = Math.max(0, Math.min(award.xp, DAILY_XP - before))
+    award.xp = full + Math.floor((award.xp - full) / 2)
+  }
 }
 
 const openDays = (quest: RuleQuest, month: string, vacations: Vacations) =>
@@ -238,6 +247,7 @@ export function scoreSeason(
       }
     }
   }
+  damp(awards)
   const damage = awards.reduce((sum, a) => sum + a.damage, 0)
   const shares = sharesOf(tallies, members)
   const progress = shares.length

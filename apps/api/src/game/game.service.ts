@@ -11,7 +11,7 @@ import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm'
 import {
   addDays,
   dueBefore,
-  ITEMS,
+  chestPool,
   itemById,
   levelOf,
   monthOf,
@@ -247,7 +247,7 @@ export class GameService {
     if (levelOf(this.read.xpOf(player)) - 1 <= player.items.length) {
       throw new ConflictException('Pas de malle à ouvrir.')
     }
-    const pool = ITEMS.map((i) => i.id).filter((id) => !player.items.includes(id))
+    const pool = chestPool(player.items)
     if (!pool.length) throw new ConflictException('Tu as déjà tous les objets.')
     const offer: string[] = []
     while (offer.length < 3 && pool.length) offer.push(...pool.splice(randomInt(pool.length), 1))

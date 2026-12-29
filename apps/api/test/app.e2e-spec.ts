@@ -228,18 +228,18 @@ describe('API (e2e)', () => {
     const id = (await alix.call('post', '/quests', quest({ skill: 'scholar' }))).quests[0]!.id
     await alix.call('put', '/equipment', { itemIds: ['scholar-cap'] }, 400)
     let state!: State
-    for (let day = 1; day <= 8; day++) {
-      const date = `2027-01-0${day}`
+    for (let day = 1; day <= 10; day++) {
+      const date = `2027-01-${String(day).padStart(2, '0')}`
       at(date)
       state = await alix.call('put', `/quests/${id}/check`, { date, done: true })
     }
-    expect(state.me.skills).toMatchObject({ scholar: 400, athlete: 0 })
+    expect(state.me.skills).toMatchObject({ scholar: 500, athlete: 0 })
     expect(state.me.items).toEqual(['library-mouse', 'scholar-cap'])
-    expect(state.me.chests).toBe(0)
+    expect(state.me.chests).toBe(1)
     const worn = await alix.call('put', '/equipment', { itemIds: ['scholar-cap'] })
     expect(worn.me.equipped).toEqual(['scholar-cap'])
     const undone = await alix.call('put', `/quests/${id}/check`, {
-      date: '2027-01-08',
+      date: '2027-01-10',
       done: false,
     })
     expect(undone.me.equipped).toEqual([])

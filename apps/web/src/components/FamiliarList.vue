@@ -13,10 +13,16 @@ import { useGame } from '@/stores/game'
 import ItemArt from './ItemArt.vue'
 
 const game = useGame()
-const familiars = ALL_ITEMS.filter((item) => item.kind === 'companion')
 const owned = computed(() => new Set(game.state?.me.items))
+// Les familiers d'origine, plus les versions or et étoile une fois obtenues.
+const familiars = computed(() =>
+  ALL_ITEMS.filter((i) => i.kind === 'companion' && (!i.variant || owned.value.has(i.id))),
+)
+const total = ALL_ITEMS.filter((i) => i.kind === 'companion' && !i.variant).length
 const worn = computed(() => new Set(game.state?.me.equipped))
-const count = computed(() => familiars.filter((f) => owned.value.has(f.id)).length)
+const count = computed(
+  () => familiars.value.filter((f) => !f.variant && owned.value.has(f.id)).length,
+)
 
 /** Comment obtenir un familier qu'on n'a pas encore. */
 function how(item: Item): string {
@@ -35,7 +41,7 @@ function toggle(item: Item) {
 </script>
 
 <template>
-  <h2>Tes familiers · {{ count }} sur {{ familiars.length }}</h2>
+  <h2>Tes familiers · {{ count }} sur {{ total }}</h2>
   <div class="grid">
     <button
       v-for="f in familiars"

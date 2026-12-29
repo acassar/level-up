@@ -4,7 +4,7 @@ import { eq, inArray } from 'drizzle-orm'
 import {
   addDays,
   isMonthClosed,
-  ITEMS,
+  CHEST_ITEMS,
   levelOf,
   monthDays,
   monthOf,
@@ -287,7 +287,7 @@ export class StateService {
         ...me,
         token: player.token,
         xp,
-        chests: Math.max(0, Math.min(me.level - 1, ITEMS.length) - player.items.length),
+        chests: Math.max(0, Math.min(me.level - 1, CHEST_ITEMS) - player.items.length),
         offer: player.offer,
         streak: streakOf(myDays, today, myVacation),
         onVacation: myVacation?.has(today) ?? false,

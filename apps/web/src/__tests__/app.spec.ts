@@ -96,7 +96,7 @@ describe('app', () => {
     const { wrapper } = await open('/')
     // Solo : mon perso et la prochaine récompense d'abord.
     expect(wrapper.text()).toContain('Bandeau de champion') // le Lièvre est déjà là
-    expect(wrapper.text()).toContain('encore 160 XP en Athlète')
+    expect(wrapper.text()).toContain('encore 260 XP en Athlète')
 
     await wrapper.get('button[aria-label="Marcher 30 minutes : à faire"]').trigger('click')
     await flushPromises()

@@ -5,21 +5,23 @@ installable, sans mot de passe.
 
 ## Les règles
 
-| Élément          | Règle                                                                                                                   |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Quêtes           | Répétée (1 à 7 fois par semaine), unique, ou compteur. Une quête compteur vaut 4 réussites                              |
-| Difficulté       | Facile 10, moyenne 25, épique 50 : dégâts et XP d'une réussite                                                          |
-| Paliers du boss  | 50 % bronze, 70 % argent, 90 % or (moyenne de la part accomplie par chacun)                                             |
-| Bonus de palier  | 100, 200 ou 300 XP à la fin du mois                                                                                     |
-| Niveaux          | Un tous les 500 XP. Chacun ouvre une malle : 3 objets au hasard, on en garde un                                         |
-| Combo            | Quête commune cochée par les deux le même jour : +50 % de dégâts et +10 XP chacun                                       |
-| Série            | Un jour compte dès qu'une quête est cochée ; 2 jokers par mois                                                          |
-| Alléger, retirer | Seuls les jours qui restent changent : les jours passés restent comptés                                                 |
-| Métiers          | Chaque quête en nourrit un (6 en tout). 1 niveau = 200 XP ; un familier au niveau 2, un objet aux niveaux 3 et 6        |
-| Boss à deux      | Moyenne de la part accomplie par chacun ; les quêtes communes sont partagées à égalité                                  |
-| Familiers        | Cosmétiques : 7 par les métiers (deux pour Complice), les 9 autres dans les malles. Ni faim ni entretien, rien à perdre |
-| Vacances         | Les jours de pause sortent des dégâts prévus et de la série                                                             |
-| Coches           | Aujourd'hui ou hier seulement. Le dernier jour du mois reste donc ouvert jusqu'au 1er au soir                           |
+| Élément          | Règle                                                                                                                                       |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Quêtes           | Répétée (1 à 7 fois par semaine), unique, ou compteur. Une quête compteur vaut 4 réussites                                                  |
+| Difficulté       | Facile 10, moyenne 25, épique 50 : dégâts et XP d'une réussite                                                                              |
+| Paliers du boss  | 50 % bronze, 70 % argent, 90 % or (moyenne de la part accomplie par chacun)                                                                 |
+| Bonus de palier  | 100, 200 ou 300 XP à la fin du mois                                                                                                         |
+| Niveaux          | 500 XP, puis 100 de plus à chaque niveau (plafond 2 000). Chaque niveau ouvre une malle                                                     |
+| Combo            | Quête commune cochée par les deux le même jour : +50 % de dégâts et +10 XP chacun                                                           |
+| Rythme           | Au-delà de 200 XP dans la journée, l’XP compte pour moitié                                                                                  |
+| Malles           | 72 en tout : les 30 objets, puis leurs versions or et étoile (hors thèmes)                                                                  |
+| Série            | Un jour compte dès qu'une quête est cochée ; 2 jokers par mois                                                                              |
+| Alléger, retirer | Seuls les jours qui restent changent : les jours passés restent comptés                                                                     |
+| Métiers          | 6 en tout. 200 XP, puis 100 de plus par niveau (plafond 1 000). Familier au niveau 2, objets aux niveaux 3 et 6, versions or à 10, 15 et 20 |
+| Boss à deux      | Moyenne de la part accomplie par chacun ; les quêtes communes sont partagées à égalité                                                      |
+| Familiers        | Cosmétiques : 7 par les métiers (deux pour Complice), les 9 autres dans les malles. Ni faim ni entretien, rien à perdre                     |
+| Vacances         | Les jours de pause sortent des dégâts prévus et de la série                                                                                 |
+| Coches           | Aujourd'hui ou hier seulement. Le dernier jour du mois reste donc ouvert jusqu'au 1er au soir                                               |
 
 Rien de gagné ne se perd : alléger ou retirer une quête ne supprime ni dégâts ni XP.
 C'est un jeu de confiance : on déclare ce qu'on a fait.

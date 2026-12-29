@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { baseId } from '@levelup/shared'
 import { computed } from 'vue'
 import { COMPANIONS, OUTFITS } from '@/art/items'
 
@@ -9,7 +10,14 @@ const props = withDefaults(
 
 // Les dessins sont des constantes du code : rien ici ne vient d'une saisie.
 const layers = computed(() => {
-  const worn = props.equipped.flatMap((id) => OUTFITS[id] ?? [])
+  // Une version or ou étoile reprend le dessin d'origine, teinté.
+  const tint = (id: string, svg: string) =>
+    id === baseId(id) ? svg : `<g class="${id.split('~')[1]}">${svg}</g>`
+  const worn = props.equipped.flatMap((id) => {
+    const outfit = OUTFITS[baseId(id)]
+    return outfit ? [{ ...outfit, svg: tint(id, outfit.svg) }] : []
+  })
+  const pet = props.equipped.find((id) => COMPANIONS[baseId(id)])
   return {
     behind: worn
       .filter((o) => o.behind)
@@ -19,7 +27,7 @@ const layers = computed(() => {
       .filter((o) => !o.behind)
       .map((o) => o.svg)
       .join(''),
-    companion: props.equipped.map((id) => COMPANIONS[id]).find(Boolean),
+    companion: pet && tint(pet, COMPANIONS[baseId(pet)]!),
   }
 })
 </script>

@@ -2,9 +2,11 @@
 export const SKILLS = ['athlete', 'scholar', 'sage', 'artisan', 'artist', 'friend'] as const
 export type Skill = (typeof SKILLS)[number]
 
-export const SKILL_XP_PER_LEVEL = 200
-/** Niveaux de métier qui débloquent quelque chose : le familier, puis deux objets. */
-export const SKILL_ITEM_LEVELS = [2, 3, 6] as const
+/**
+ * Niveaux de métier qui débloquent quelque chose : le familier, puis deux objets, puis
+ * leurs trois versions en or.
+ */
+export const SKILL_ITEM_LEVELS = [2, 3, 6, 10, 15, 20] as const
 
 export interface SkillInfo {
   name: string
@@ -32,9 +34,9 @@ export const noSkillXp = (): SkillXp => ({
   friend: 0,
 })
 
-export const skillLevel = (xp: number): number => 1 + Math.floor(xp / SKILL_XP_PER_LEVEL)
-
 export function rankOf(level: number): string {
+  if (level >= 20) return 'Légende'
+  if (level >= 15) return 'Grand maître'
   if (level >= 10) return 'Maître'
   if (level >= 6) return 'Expert'
   if (level >= 3) return 'Initié'

@@ -1,6 +1,7 @@
 /** Contenu du jeu : objets des malles, boss du mois et idées de quêtes. */
 import type { Difficulty, QuestType } from './rules.js'
-import { SKILL_ITEM_LEVELS, SKILLS, skillLevel, type Skill, type SkillXp } from './skills.js'
+import { skillLevel } from './levels.js'
+import { SKILL_ITEM_LEVELS, SKILLS, type Skill, type SkillXp } from './skills.js'
 
 export type ItemKind = 'outfit' | 'companion' | 'theme'
 export type Slot =
@@ -12,7 +13,23 @@ export interface Item {
   kind: ItemKind
   /** Un seul objet porté par emplacement. */
   slot: Slot
+  /** Version d'un autre objet, dans une autre matière. */
+  variant?: Variant
 }
+
+export type Variant = 'gold' | 'star'
+
+const VARIANT_LABEL: Record<Variant, string> = { gold: 'or', star: 'étoile' }
+
+const variantOf = (item: Item, variant: Variant): Item => ({
+  ...item,
+  id: `${item.id}~${variant}`,
+  name: `${item.name} · ${VARIANT_LABEL[variant]}`,
+  variant,
+})
+
+/** L'objet d'origine d'une version or ou étoile. */
+export const baseId = (id: string): string => id.split('~')[0]!
 
 const outfit = (id: string, name: string, slot: Slot): Item => ({ id, name, kind: 'outfit', slot })
 const companion = (id: string, name: string): Item => ({
@@ -57,7 +74,7 @@ export const ITEMS: readonly Item[] = [
 ]
 
 /** Familiers et objets de métier : ils se méritent à un niveau précis, jamais dans les malles. */
-export const SKILL_ITEMS: Record<Skill, readonly [Item, Item, Item]> = {
+const BASE_SKILL_ITEMS: Record<Skill, readonly [Item, Item, Item]> = {
   athlete: [
     companion('sprint-hare', 'Lièvre de sprint'),
     outfit('champion-band', 'Bandeau de champion', 'head'),
@@ -90,7 +107,35 @@ export const SKILL_ITEMS: Record<Skill, readonly [Item, Item, Item]> = {
   ],
 }
 
-export const ALL_ITEMS: readonly Item[] = [...ITEMS, ...SKILLS.flatMap((s) => SKILL_ITEMS[s])]
+/** Ce que chaque métier débloque, dans l'ordre de SKILL_ITEM_LEVELS. */
+export const SKILL_ITEMS = Object.fromEntries(
+  SKILLS.map((skill) => [
+    skill,
+    [...BASE_SKILL_ITEMS[skill], ...BASE_SKILL_ITEMS[skill].map((i) => variantOf(i, 'gold'))],
+  ]),
+) as unknown as Record<Skill, readonly Item[]>
+
+// Un thème est une palette : il n'a pas de version or ou étoile.
+const wearable = ITEMS.filter((item) => item.kind !== 'theme')
+
+/** Les malles : les objets d'origine, puis leurs versions or, puis étoile. */
+export const CHEST_ROUNDS: readonly (readonly Item[])[] = [
+  ITEMS,
+  wearable.map((i) => variantOf(i, 'gold')),
+  wearable.map((i) => variantOf(i, 'star')),
+]
+export const CHEST_ITEMS = CHEST_ROUNDS.reduce((sum, round) => sum + round.length, 0)
+
+/** La prochaine malle pioche dans le premier tour pas encore complet. */
+export const chestPool = (owned: readonly string[]): string[] =>
+  CHEST_ROUNDS.map((round) => round.map((i) => i.id).filter((id) => !owned.includes(id))).find(
+    (left) => left.length,
+  ) ?? []
+
+export const ALL_ITEMS: readonly Item[] = [
+  ...CHEST_ROUNDS.flat(),
+  ...SKILLS.flatMap((s) => SKILL_ITEMS[s]),
+]
 
 export const skillItems = (xp: SkillXp): string[] =>
   SKILLS.flatMap((skill) =>

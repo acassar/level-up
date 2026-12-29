@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import { daysInMonth, SKILL_INFO, skillLevel, SKILLS, XP_PER_LEVEL } from '@levelup/shared'
+import {
+  daysInMonth,
+  SKILL_INFO,
+  skillLevel,
+  SKILLS,
+  HERO_CURVE,
+  progressOf,
+} from '@levelup/shared'
 import { computed, ref } from 'vue'
 import HeroArt from '@/components/HeroArt.vue'
 import NextReward from '@/components/NextReward.vue'
@@ -69,11 +76,14 @@ function dismiss(month: string) {
       <h2>Niveau {{ state.me.level }}</h2>
       <ProgressBar
         class="wide"
-        :value="state.me.xp % XP_PER_LEVEL"
-        :max="XP_PER_LEVEL"
+        :value="progressOf(HERO_CURVE, state.me.xp).into"
+        :max="progressOf(HERO_CURVE, state.me.xp).need"
         label="XP"
       />
-      <small class="muted">{{ state.me.xp % XP_PER_LEVEL }} / {{ XP_PER_LEVEL }} XP</small>
+      <small class="muted"
+        >{{ progressOf(HERO_CURVE, state.me.xp).into }} /
+        {{ progressOf(HERO_CURVE, state.me.xp).need }} XP</small
+      >
       <div v-if="top.length" class="jobs">
         <span v-for="id in top" :key="id" :style="{ color: SKILL_INFO[id].color }">
           {{ SKILL_INFO[id].name }} {{ skillLevel(state.me.skills[id]) }}

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { isMonthClosed, parisDay } from './dates.js'
-import { ITEMS, BOSSES } from './catalog.js'
+import { BOSSES, CHEST_ITEMS, chestPool, ITEMS } from './catalog.js'
+import { levelOf, progressOf, SKILL_CURVE, skillLevel, xpFor } from './levels.js'
 import {
   dueBefore,
-  levelOf,
   occurrences,
   scoreSeason,
   streakOf,
@@ -121,12 +121,36 @@ describe('série et niveaux', () => {
     expect(streakOf(days(1, 6), '2027-01-06', away)).toMatchObject({ current: 2, jokersLeft: 2 })
   })
 
-  it('monte d’un niveau tous les 500 XP', () => {
-    expect([levelOf(0), levelOf(499), levelOf(500)]).toEqual([1, 1, 2])
+  it('fait coûter chaque niveau un peu plus, jusqu’à un plafond', () => {
+    expect([levelOf(0), levelOf(499), levelOf(500), levelOf(1099), levelOf(1100)]).toEqual([
+      1, 1, 2, 2, 3,
+    ])
+    expect(progressOf(SKILL_CURVE, 250)).toEqual({ level: 2, into: 50, need: 300 })
+    expect(skillLevel(xpFor(SKILL_CURVE, 20))).toBe(20)
+    expect(xpFor(SKILL_CURVE, 31) - xpFor(SKILL_CURVE, 30)).toBe(1000)
+  })
+
+  it('compte pour moitié l’XP au-delà de 200 dans la journée', () => {
+    const list = [1, 2, 3, 4, 5, 6].map((id) => quest({ id, type: 'once', difficulty: 'hard' }))
+    const done = scoreSeason(
+      '2027-01',
+      list,
+      list.map((q) => check('2027-01-02', 1, 1, q.id)),
+    )
+    expect(done.awards.reduce((sum, a) => sum + a.xp, 0)).toBe(250)
+    expect(done.damage).toBe(300)
   })
 })
 
 describe('contenu', () => {
+  it('remplit les malles pendant des années, un tour après l’autre', () => {
+    expect(CHEST_ITEMS).toBe(72)
+    expect(chestPool([])).toHaveLength(30)
+    const first = ITEMS.map((i) => i.id)
+    expect(chestPool(first)).toHaveLength(21)
+    expect(chestPool(first).every((id) => id.endsWith('~gold'))).toBe(true)
+  })
+
   it('a trente objets distincts et douze boss', () => {
     expect(new Set(ITEMS.map((i) => i.id)).size).toBe(30)
     expect(BOSSES).toHaveLength(12)

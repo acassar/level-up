@@ -3,7 +3,8 @@ import {
   SKILL_INFO,
   SKILL_ITEM_LEVELS,
   SKILL_ITEMS,
-  SKILL_XP_PER_LEVEL,
+  SKILL_CURVE,
+  xpFor,
   SKILLS,
   type Skill,
   type SkillXp,
@@ -19,11 +20,9 @@ const next = computed(() => {
   const mine = SKILLS.filter((s) => props.xp[s] > 0 || props.active.includes(s))
   return (mine.length ? mine : SKILLS)
     .flatMap((skill) => {
-      const i = SKILL_ITEM_LEVELS.findIndex(
-        (level) => props.xp[skill] < (level - 1) * SKILL_XP_PER_LEVEL,
-      )
+      const i = SKILL_ITEM_LEVELS.findIndex((level) => props.xp[skill] < xpFor(SKILL_CURVE, level))
       if (i < 0) return []
-      const left = (SKILL_ITEM_LEVELS[i]! - 1) * SKILL_XP_PER_LEVEL - props.xp[skill]
+      const left = xpFor(SKILL_CURVE, SKILL_ITEM_LEVELS[i]!) - props.xp[skill]
       return [{ skill, item: SKILL_ITEMS[skill][i]!, left }]
     })
     .sort((a, b) => a.left - b.left)[0]

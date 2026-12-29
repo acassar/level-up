@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { XP_PER_LEVEL } from '@levelup/shared'
+import { HERO_CURVE, progressOf } from '@levelup/shared'
 import { computed } from 'vue'
 import HeroArt from '@/components/HeroArt.vue'
 import ProgressBar from '@/components/ProgressBar.vue'
@@ -24,12 +24,13 @@ const mine = computed(
       <HeroArt :color="game.state.me.color" :equipped="game.state.me.equipped" :size="200" />
       <ProgressBar
         class="wide"
-        :value="game.state.me.xp % XP_PER_LEVEL"
-        :max="XP_PER_LEVEL"
+        :value="progressOf(HERO_CURVE, game.state.me.xp).into"
+        :max="progressOf(HERO_CURVE, game.state.me.xp).need"
         label="XP"
       />
       <p class="muted">
-        {{ game.state.me.xp % XP_PER_LEVEL }} / {{ XP_PER_LEVEL }} XP avant le niveau
+        {{ progressOf(HERO_CURVE, game.state.me.xp).into }} /
+        {{ progressOf(HERO_CURVE, game.state.me.xp).need }} XP avant le niveau
         {{ game.state.me.level + 1 }}
       </p>
     </div>

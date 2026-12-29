@@ -143,3 +143,11 @@ input {
   height: 100%;
   border-radius: 99px;
 }
+
+/* Versions or et étoile d'un même dessin. */
+.gold {
+  filter: sepia(1) saturate(4) hue-rotate(-8deg);
+}
+.star {
+  filter: hue-rotate(190deg) saturate(1.6) drop-shadow(0 0 3px #e6ddff);
+}

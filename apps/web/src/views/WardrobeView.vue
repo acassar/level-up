@@ -7,6 +7,10 @@ import { useGame } from '@/stores/game'
 
 const game = useGame()
 const owned = computed(() => game.state?.me.items.flatMap((id) => itemById(id) ?? []) ?? [])
+// Seuls les objets d'origine manquants ont une case vide.
+const missing = computed(
+  () => ALL_ITEMS.filter((i) => !i.variant).length - owned.value.filter((i) => !i.variant).length,
+)
 const worn = computed(() => new Set(game.state?.me.equipped))
 
 function toggle(item: Item) {
@@ -22,9 +26,7 @@ function toggle(item: Item) {
   <main v-if="game.state" class="page">
     <RouterLink to="/perso">Retour</RouterLink>
     <div>
-      <p class="muted">
-        {{ owned.length }} {{ owned.length > 1 ? 'objets' : 'objet' }} sur {{ ALL_ITEMS.length }}
-      </p>
+      <p class="muted">{{ owned.length }} {{ owned.length > 1 ? 'objets' : 'objet' }}</p>
       <h1>Ta garde-robe</h1>
     </div>
     <div class="center">
@@ -45,14 +47,7 @@ function toggle(item: Item) {
         <ItemArt :id="item.id" />
         {{ item.name }}
       </button>
-      <div
-        v-for="n in ALL_ITEMS.length - owned.length"
-        :key="n"
-        class="slot locked"
-        aria-hidden="true"
-      >
-        ?
-      </div>
+      <div v-for="n in missing" :key="n" class="slot locked" aria-hidden="true">?</div>
     </div>
   </main>
 </template>

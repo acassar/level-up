@@ -4,7 +4,8 @@ import {
   SKILL_INFO,
   SKILL_ITEM_LEVELS,
   SKILL_ITEMS,
-  SKILL_XP_PER_LEVEL,
+  progressOf,
+  SKILL_CURVE,
   skillLevel,
   SKILLS,
   type Skill,
@@ -32,14 +33,14 @@ function next(skill: Skill) {
         <small>{{ rankOf(skillLevel(xp[id])) }} · niveau {{ skillLevel(xp[id]) }}</small>
       </div>
       <ProgressBar
-        :value="xp[id] % SKILL_XP_PER_LEVEL"
-        :max="SKILL_XP_PER_LEVEL"
+        :value="progressOf(SKILL_CURVE, xp[id]).into"
+        :max="progressOf(SKILL_CURVE, xp[id]).need"
         :color="SKILL_INFO[id].color"
         :label="`XP ${SKILL_INFO[id].name}`"
         :height="8"
       />
       <small class="muted">
-        {{ xp[id] % SKILL_XP_PER_LEVEL }} / {{ SKILL_XP_PER_LEVEL }} XP
+        {{ progressOf(SKILL_CURVE, xp[id]).into }} / {{ progressOf(SKILL_CURVE, xp[id]).need }} XP
         <template v-if="next(id)"> · {{ next(id) }}</template>
       </small>
     </li>
