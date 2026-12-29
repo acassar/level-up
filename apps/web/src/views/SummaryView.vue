@@ -4,7 +4,7 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import BossArt from '@/components/BossArt.vue'
 import QuestRow from '@/components/QuestRow.vue'
-import { monthName, TIER_LABEL } from '@/format'
+import { monthName, percent, TIER_LABEL } from '@/format'
 import { useGame } from '@/stores/game'
 
 const game = useGame()
@@ -35,8 +35,7 @@ const reward = computed(() => {
     </div>
     <div class="stats">
       <p class="card">
-        <strong>{{ summary.damage }} / {{ summary.planned }}</strong
-        ><br />dégâts
+        <strong>{{ percent(summary.progress) }} %</strong><br />contre le boss
       </p>
       <p class="card">
         <strong>{{ summary.checkedDays }}</strong><br />jours actifs

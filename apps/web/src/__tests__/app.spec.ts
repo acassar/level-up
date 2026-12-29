@@ -17,6 +17,7 @@ const state: State = {
     token: 't'.repeat(32),
     xp: 240,
     level: 1,
+    skills: { athlete: 240, scholar: 0, sage: 0, artisan: 0, artist: 0, friend: 0 },
     items: ['explorer-hat'],
     chests: 0,
     offer: null,
@@ -28,7 +29,8 @@ const state: State = {
     month: '2027-01',
     planned: 1000,
     damage: 320,
-    thresholds: { bronze: 500, silver: 700, gold: 900 },
+    progress: 0.32,
+    shares: [{ playerId: 1, progress: 0.32 }],
     tier: 'none',
     rewards: { bronze: '', silver: '', gold: '' },
   },
@@ -38,6 +40,7 @@ const state: State = {
       title: 'Marcher 30 minutes',
       type: 'repeat',
       difficulty: 'medium',
+      skill: 'athlete',
       perWeek: 3,
       target: 1,
       unit: '',
@@ -83,7 +86,7 @@ describe('app', () => {
     localStorage.setItem('levelup.token', state.me.token)
     const after = {
       ...state,
-      season: { ...state.season, damage: 345 },
+      season: { ...state.season, damage: 345, progress: 0.345 },
       quests: [{ ...state.quests[0]!, myDates: [state.today] }],
     }
     const fetch = vi.fn<(url: string) => Promise<Response>>((url) =>
@@ -92,7 +95,7 @@ describe('app', () => {
     vi.stubGlobal('fetch', fetch)
     const { wrapper } = await open('/')
     expect(wrapper.text()).toContain('Le Grand Flemmard')
-    expect(wrapper.text()).toContain('encore 180 pour le palier bronze')
+    expect(wrapper.text()).toContain('encore 18 % pour le palier bronze')
 
     await wrapper.get('button[aria-label="Marcher 30 minutes : à faire"]').trigger('click')
     await flushPromises()

@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "c7a1ea03-2d9d-4f14-aed7-fc089e0ccc87",
+  "id": "27448f28-acad-46c5-8a2f-c8ec8522ee66",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "checks": {
@@ -247,6 +247,13 @@
         },
         "title": {
           "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "skill": {
+          "name": "skill",
           "type": "text",
           "primaryKey": false,
           "notNull": true,

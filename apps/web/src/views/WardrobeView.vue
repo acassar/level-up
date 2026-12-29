@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ITEMS, itemById, type Item } from '@levelup/shared'
+import { ALL_ITEMS, itemById, type Item } from '@levelup/shared'
 import { computed } from 'vue'
 import HeroArt from '@/components/HeroArt.vue'
 import ItemArt from '@/components/ItemArt.vue'
@@ -23,7 +23,7 @@ function toggle(item: Item) {
     <RouterLink to="/perso">Retour</RouterLink>
     <div>
       <p class="muted">
-        {{ owned.length }} {{ owned.length > 1 ? 'objets' : 'objet' }} sur {{ ITEMS.length }}
+        {{ owned.length }} {{ owned.length > 1 ? 'objets' : 'objet' }} sur {{ ALL_ITEMS.length }}
       </p>
       <h1>Ta garde-robe</h1>
     </div>
@@ -45,7 +45,12 @@ function toggle(item: Item) {
         <ItemArt :id="item.id" />
         {{ item.name }}
       </button>
-      <div v-for="n in ITEMS.length - owned.length" :key="n" class="slot locked" aria-hidden="true">
+      <div
+        v-for="n in ALL_ITEMS.length - owned.length"
+        :key="n"
+        class="slot locked"
+        aria-hidden="true"
+      >
         ?
       </div>
     </div>

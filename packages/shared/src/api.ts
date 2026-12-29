@@ -1,6 +1,7 @@
 /** Contrat entre l'application et le serveur. */
 import { z } from 'zod'
 import type { Difficulty, QuestType, Streak, Tier } from './rules.js'
+import { SKILLS, type Skill, type SkillXp } from './skills.js'
 
 export const COLORS = ['#ff8a65', '#6cc8ff', '#b79bff'] as const
 
@@ -24,6 +25,7 @@ export const questSchema = z.object({
   title: z.string().trim().min(1).max(80),
   type: z.enum(['repeat', 'once', 'counter']),
   difficulty: z.enum(['easy', 'medium', 'hard']),
+  skill: z.enum(SKILLS),
   perWeek: z.number().int().min(1).max(7).default(1),
   target: z.number().int().min(1).max(100_000).default(1),
   unit: z.string().trim().max(20).default(''),
@@ -49,11 +51,14 @@ export interface PlayerView {
   name: string
   color: string
   equipped: string[]
+  level: number
+  /** XP gagnée dans chaque métier, depuis toujours. */
+  skills: SkillXp
 }
 
 export interface MeView extends PlayerView {
   xp: number
-  level: number
+  /** Objets possédés : ceux des malles et ceux des métiers. */
   items: string[]
   /** Malles gagnées et pas encore ouvertes. */
   chests: number
@@ -68,6 +73,7 @@ export interface QuestView {
   title: string
   type: QuestType
   difficulty: Difficulty
+  skill: Skill
   perWeek: number
   target: number
   unit: string
@@ -93,11 +99,18 @@ export interface FeedEntry {
   combo: boolean
 }
 
+export interface Share {
+  playerId: number
+  progress: number
+}
+
 export interface SeasonView {
   month: string
   planned: number
   damage: number
-  thresholds: { bronze: number; silver: number; gold: number }
+  /** Avancée vers le boss : la moyenne de la part accomplie par chacun (0 à 1 et plus). */
+  progress: number
+  shares: Share[]
   tier: Tier
   rewards: Rewards
 }

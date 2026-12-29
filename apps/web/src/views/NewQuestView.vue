@@ -1,5 +1,13 @@
 <script setup lang="ts">
-import { COUNTER_WEIGHT, DIFFICULTY_VALUE, type Difficulty, type QuestType } from '@levelup/shared'
+import {
+  COUNTER_WEIGHT,
+  DIFFICULTY_VALUE,
+  SKILL_INFO,
+  SKILLS,
+  type Difficulty,
+  type QuestType,
+  type Skill,
+} from '@levelup/shared'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import ChoiceGroup from '@/components/ChoiceGroup.vue'
@@ -9,6 +17,7 @@ const game = useGame()
 const router = useRouter()
 const title = ref('')
 const type = ref<QuestType>('repeat')
+const skill = ref<Skill>('athlete')
 const perWeek = ref(3)
 const target = ref(10)
 const unit = ref('')
@@ -35,6 +44,7 @@ async function submit() {
     title: title.value,
     type: type.value,
     difficulty: difficulty.value,
+    skill: skill.value,
     perWeek: perWeek.value,
     target: type.value === 'counter' ? target.value : 1,
     unit: type.value === 'counter' ? unit.value : '',
@@ -53,6 +63,14 @@ async function submit() {
       <label class="field">
         Ton objectif
         <input v-model.trim="title" required maxlength="80" />
+      </label>
+      <label class="field">
+        Métier
+        <select v-model="skill">
+          <option v-for="id in SKILLS" :key="id" :value="id">
+            {{ SKILL_INFO[id].name }} · {{ SKILL_INFO[id].about }}
+          </option>
+        </select>
       </label>
       <ChoiceGroup
         v-model="type"

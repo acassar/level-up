@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { bossOf, monthOf } from '@levelup/shared'
+import { bossOf, monthOf, SKILL_INFO, SKILL_ITEM_LEVELS, SKILL_ITEMS } from '@levelup/shared'
 import { computed, nextTick, ref, watch } from 'vue'
 import BossArt from '@/components/BossArt.vue'
 import { TIER_LABEL } from '@/format'
@@ -7,6 +7,12 @@ import { useGame } from '@/stores/game'
 
 const game = useGame()
 const button = ref<HTMLButtonElement>()
+const unlocked = computed(() => {
+  const up = game.hit?.skill
+  if (!up) return undefined
+  const i = SKILL_ITEM_LEVELS.findIndex((level) => level === up.level)
+  return SKILL_ITEMS[up.id][i]
+})
 const boss = computed(() => bossOf(monthOf(game.today || '2027-01-01')))
 
 watch(
@@ -24,6 +30,10 @@ watch(
     <p class="damage">+{{ game.hit.damage }} dégâts</p>
     <BossArt :name="boss.name" :color="boss.color" :size="180" />
     <h1 id="hit">{{ game.hit.combo ? 'Coup combo !' : 'Coup porté !' }}</h1>
+    <p v-if="game.hit.skill">
+      {{ SKILL_INFO[game.hit.skill.id].name }} niveau {{ game.hit.skill.level }} !
+      <template v-if="unlocked">Objet débloqué : {{ unlocked.name }}.</template>
+    </p>
     <p v-if="game.hit.tier">Palier {{ TIER_LABEL[game.hit.tier] }} atteint.</p>
     <p v-if="game.hit.level">Niveau {{ game.hit.level }} : une malle t’attend.</p>
     <RouterLink v-if="game.hit.level" class="second" to="/malle" @click="game.hit = null">

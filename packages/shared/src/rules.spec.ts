@@ -54,11 +54,10 @@ describe('occurrences', () => {
 
 describe('score du mois', () => {
   it('donne les paliers à 50, 70 et 90 %', () => {
-    expect(tierOf(499, 1000)).toBe('none')
-    expect(tierOf(500, 1000)).toBe('bronze')
-    expect(tierOf(700, 1000)).toBe('silver')
-    expect(tierOf(900, 1000)).toBe('gold')
-    expect(tierOf(0, 0)).toBe('none')
+    expect(tierOf(0.499)).toBe('none')
+    expect(tierOf(0.5)).toBe('bronze')
+    expect(tierOf(0.7)).toBe('silver')
+    expect(tierOf(0.9)).toBe('gold')
   })
 
   it('ne rapporte plus rien au-delà du nombre attendu', () => {
@@ -131,5 +130,24 @@ describe('contenu', () => {
   it('a trente objets distincts et douze boss', () => {
     expect(new Set(ITEMS.map((i) => i.id)).size).toBe(30)
     expect(BOSSES).toHaveLength(12)
+  })
+})
+
+describe('part de chacun', () => {
+  it('pèse autant que l’autre, quel que soit le volume', () => {
+    const mine = quest({ id: 1, ownerId: 1 })
+    const small = quest({ id: 2, ownerId: 2, difficulty: 'easy', type: 'once' })
+    const done = scoreSeason(
+      '2027-01',
+      [mine, small],
+      [check('2027-01-02', 2, 1, 2)],
+      new Map(),
+      [1, 2],
+    )
+    expect(done.shares).toEqual([
+      { playerId: 1, progress: 0 },
+      { playerId: 2, progress: 1 },
+    ])
+    expect(done).toMatchObject({ progress: 0.5, tier: 'bronze' })
   })
 })

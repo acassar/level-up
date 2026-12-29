@@ -1,5 +1,6 @@
 /** Contenu du jeu : objets des malles, boss du mois et idées de quêtes. */
 import type { Difficulty, QuestType } from './rules.js'
+import { SKILL_ITEM_LEVELS, SKILLS, skillLevel, type Skill, type SkillXp } from './skills.js'
 
 export type ItemKind = 'outfit' | 'companion' | 'theme'
 export type Slot =
@@ -55,7 +56,41 @@ export const ITEMS: readonly Item[] = [
   theme('milky-way', 'Voie lactée'),
 ]
 
-export const itemById = (id: string): Item | undefined => ITEMS.find((item) => item.id === id)
+/** Objets de métier : ils se méritent à un niveau précis, jamais dans les malles. */
+export const SKILL_ITEMS: Record<Skill, readonly [Item, Item]> = {
+  athlete: [
+    outfit('champion-band', 'Bandeau de champion', 'head'),
+    outfit('winged-sneakers', 'Baskets ailées', 'feet'),
+  ],
+  scholar: [
+    outfit('scholar-cap', 'Toque d’érudit', 'head'),
+    outfit('grimoire', 'Grimoire', 'hands'),
+  ],
+  sage: [
+    outfit('calm-beads', 'Collier du calme', 'neck'),
+    outfit('star-cape', 'Cape étoilée', 'back'),
+  ],
+  artisan: [
+    outfit('apron', 'Tablier d’atelier', 'body'),
+    outfit('hammer', 'Marteau fétiche', 'hands'),
+  ],
+  artist: [outfit('beret', 'Béret', 'head'), outfit('paint-palette', 'Palette', 'hands')],
+  friend: [
+    outfit('heart-badge', 'Écusson du cœur', 'body'),
+    companion('messenger-dove', 'Colombe messagère'),
+  ],
+}
+
+export const ALL_ITEMS: readonly Item[] = [...ITEMS, ...SKILLS.flatMap((s) => SKILL_ITEMS[s])]
+
+export const skillItems = (xp: SkillXp): string[] =>
+  SKILLS.flatMap((skill) =>
+    SKILL_ITEMS[skill]
+      .filter((_, i) => skillLevel(xp[skill]) >= SKILL_ITEM_LEVELS[i]!)
+      .map((item) => item.id),
+  )
+
+export const itemById = (id: string): Item | undefined => ALL_ITEMS.find((item) => item.id === id)
 
 export interface Boss {
   name: string
@@ -83,7 +118,7 @@ export const bossOf = (month: string): Boss =>
 
 export interface QuestIdea {
   title: string
-  category: 'Forme' | 'Esprit' | 'Maison' | 'Duo'
+  skill: Skill
   type: QuestType
   difficulty: Difficulty
   perWeek: number
@@ -93,35 +128,45 @@ export interface QuestIdea {
 }
 
 const idea = (
-  category: QuestIdea['category'],
+  skill: Skill,
   title: string,
   difficulty: Difficulty,
   perWeek: number,
   extra: Partial<QuestIdea> = {},
 ): QuestIdea => ({
-  category,
+  skill,
   title,
   difficulty,
   perWeek,
   type: 'repeat',
   target: 1,
   unit: '',
-  shared: category === 'Duo',
+  shared: false,
   ...extra,
 })
 
+const once = { type: 'once' } as const
+const shared = { shared: true } as const
+
 export const QUEST_IDEAS: readonly QuestIdea[] = [
-  idea('Forme', 'Marcher 30 minutes', 'medium', 3),
-  idea('Forme', 'Courir un 5 km', 'hard', 1, { type: 'once' }),
-  idea('Forme', 'Se coucher avant 23 h', 'medium', 5),
-  idea('Forme', "Boire 1,5 L d'eau", 'easy', 7),
-  idea('Forme', 'Étirements', 'easy', 2),
-  idea('Esprit', 'Lire 200 pages', 'medium', 1, { type: 'counter', target: 200, unit: 'pages' }),
-  idea('Esprit', 'Méditer 10 minutes', 'easy', 4),
-  idea('Esprit', 'Une soirée sans écran', 'medium', 1),
-  idea('Maison', 'Ranger 15 minutes', 'easy', 3),
-  idea('Maison', 'Trier un placard', 'hard', 1, { type: 'once' }),
-  idea('Duo', 'Cuisiner ensemble', 'hard', 1),
-  idea('Duo', 'Balade à deux', 'medium', 1),
-  idea('Duo', 'Une sortie inédite', 'hard', 1, { type: 'once' }),
+  idea('athlete', 'Marcher 30 minutes', 'medium', 3),
+  idea('athlete', 'Courir un 5 km', 'hard', 1, once),
+  idea('athlete', 'Étirements', 'easy', 2),
+  idea('athlete', 'Balade à deux', 'medium', 1, shared),
+  idea('scholar', 'Lire 200 pages', 'medium', 1, { type: 'counter', target: 200, unit: 'pages' }),
+  idea('scholar', 'Apprendre une langue 10 minutes', 'easy', 4),
+  idea('scholar', 'Regarder un documentaire', 'easy', 1),
+  idea('sage', 'Se coucher avant 23 h', 'medium', 5),
+  idea('sage', 'Méditer 10 minutes', 'easy', 4),
+  idea('sage', 'Une soirée sans écran', 'medium', 1),
+  idea('sage', "Boire 1,5 L d'eau", 'easy', 7),
+  idea('artisan', 'Ranger 15 minutes', 'easy', 3),
+  idea('artisan', 'Trier un placard', 'hard', 1, once),
+  idea('artisan', 'Cuisiner ensemble', 'hard', 1, shared),
+  idea('artist', 'Dessiner 20 minutes', 'medium', 2),
+  idea('artist', 'Jouer de la musique', 'medium', 2),
+  idea('artist', 'Écrire une page', 'easy', 2),
+  idea('friend', 'Appeler un proche', 'easy', 1),
+  idea('friend', 'Voir des amis', 'medium', 1),
+  idea('friend', 'Une sortie inédite', 'hard', 1, { ...once, ...shared }),
 ]

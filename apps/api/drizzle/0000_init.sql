@@ -34,6 +34,7 @@ CREATE TABLE `quests` (
 	`season_id` integer NOT NULL,
 	`owner_id` integer,
 	`title` text NOT NULL,
+	`skill` text NOT NULL,
 	`type` text NOT NULL,
 	`difficulty` text NOT NULL,
 	`per_week` integer NOT NULL,

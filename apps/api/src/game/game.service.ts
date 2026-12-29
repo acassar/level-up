@@ -270,7 +270,8 @@ export class GameService {
   }
 
   equip(player: Player, itemIds: string[]): void {
-    if (itemIds.some((id) => !player.items.includes(id))) {
+    const owned = this.read.owned(player)
+    if (itemIds.some((id) => !owned.includes(id))) {
       throw new BadRequestException('Tu ne possèdes pas cet objet.')
     }
     this.db

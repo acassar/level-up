@@ -15,6 +15,8 @@ installable, sans mot de passe.
 | Combo            | Quête commune cochée par les deux le même jour : +50 % de dégâts et +10 XP chacun             |
 | Série            | Un jour compte dès qu'une quête est cochée ; 2 jokers par mois                                |
 | Alléger, retirer | Seuls les jours qui restent changent : les jours passés restent comptés                       |
+| Métiers          | Chaque quête en nourrit un (6 en tout). 1 niveau = 200 XP ; un objet aux niveaux 3 et 6       |
+| Boss à deux      | Moyenne de la part accomplie par chacun ; les quêtes communes sont partagées à égalité        |
 | Vacances         | Les jours de pause sortent des dégâts prévus et de la série                                   |
 | Coches           | Aujourd'hui ou hier seulement. Le dernier jour du mois reste donc ouvert jusqu'au 1er au soir |
 

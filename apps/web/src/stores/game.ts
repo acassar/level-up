@@ -1,4 +1,13 @@
-import type { InviteResult, QuestInput, RegisterResult, Rewards, State } from '@levelup/shared'
+import {
+  SKILLS,
+  skillLevel,
+  type InviteResult,
+  type QuestInput,
+  type RegisterResult,
+  type Rewards,
+  type Skill,
+  type State,
+} from '@levelup/shared'
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { api, ApiError, session } from '@/api'
@@ -8,6 +17,7 @@ export interface Hit {
   combo: boolean
   tier: State['season']['tier'] | null
   level: number | null
+  skill: { id: Skill; level: number } | null
 }
 
 export const useGame = defineStore('game', () => {
@@ -82,6 +92,7 @@ export const useGame = defineStore('game', () => {
       combo: isCombo(before, after),
       tier: after.season.tier !== before.season.tier ? after.season.tier : null,
       level: after.me.level > before.me.level ? after.me.level : null,
+      skill: skillUp(before, after),
     }
   }
 
@@ -109,6 +120,11 @@ export const useGame = defineStore('game', () => {
     vacation: (on: boolean) => send('PUT', '/vacation', { on }),
   }
 })
+
+function skillUp(before: State, after: State): Hit['skill'] {
+  const id = SKILLS.find((s) => skillLevel(after.me.skills[s]) > skillLevel(before.me.skills[s]))
+  return id ? { id, level: skillLevel(after.me.skills[id]) } : null
+}
 
 /** Un combo vient de tomber quand le fil en compte un de plus. */
 function isCombo(before: State, after: State): boolean {

@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { bossOf, daysInMonth, XP_PER_LEVEL } from '@levelup/shared'
+import { bossOf, daysInMonth, TIER_RATIO, XP_PER_LEVEL } from '@levelup/shared'
 import { computed, ref } from 'vue'
 import BossArt from '@/components/BossArt.vue'
 import HeroArt from '@/components/HeroArt.vue'
 import ProgressBar from '@/components/ProgressBar.vue'
 import QuestRow from '@/components/QuestRow.vue'
 import TierBar from '@/components/TierBar.vue'
-import { monthName, weekOf } from '@/format'
+import { monthName, percent, weekOf } from '@/format'
 import { useGame } from '@/stores/game'
 
 const game = useGame()
@@ -21,12 +21,14 @@ const next = computed(() => {
   if (!s || !s.planned) return 'Choisis tes quêtes pour réveiller le boss.'
   const step = (
     [
-      ['bronze', s.thresholds.bronze],
-      ['argent', s.thresholds.silver],
-      ['or', s.thresholds.gold],
+      ['bronze', TIER_RATIO.bronze],
+      ['argent', TIER_RATIO.silver],
+      ['or', TIER_RATIO.gold],
     ] as const
-  ).find(([, at]) => s.damage < at)
-  return step ? `encore ${step[1] - s.damage} pour le palier ${step[0]}` : 'palier or atteint !'
+  ).find(([, at]) => s.progress < at - 1e-9)
+  return step
+    ? `encore ${percent(step[1]) - percent(s.progress)} % pour le palier ${step[0]}`
+    : 'palier or atteint !'
 })
 const week = computed(() => {
   const s = state.value
@@ -89,8 +91,8 @@ function dismiss(month: string) {
     <section class="card center" aria-label="Boss du mois">
       <BossArt :name="boss.name" :color="boss.color" />
       <h2>{{ boss.name }}</h2>
-      <TierBar :damage="state.season.damage" :planned="state.season.planned" />
-      <p class="muted" aria-live="polite">{{ state.season.damage }} dégâts · {{ next }}</p>
+      <TierBar :progress="state.season.progress" />
+      <p class="muted" aria-live="polite">{{ percent(state.season.progress) }} % · {{ next }}</p>
     </section>
 
     <RouterLink class="week" to="/semaine" aria-label="Voir ma semaine">

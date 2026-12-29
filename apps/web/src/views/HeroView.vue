@@ -1,10 +1,16 @@
 <script setup lang="ts">
 import { XP_PER_LEVEL } from '@levelup/shared'
+import { computed } from 'vue'
 import HeroArt from '@/components/HeroArt.vue'
 import ProgressBar from '@/components/ProgressBar.vue'
+import SkillList from '@/components/SkillList.vue'
+import { percent } from '@/format'
 import { useGame } from '@/stores/game'
 
 const game = useGame()
+const mine = computed(
+  () => game.state?.season.shares.find((s) => s.playerId === game.state?.me.id)?.progress ?? null,
+)
 </script>
 
 <template>
@@ -29,6 +35,11 @@ const game = useGame()
     <RouterLink v-if="game.state.me.chests" class="cta" to="/malle">
       Ouvrir une malle ({{ game.state.me.chests }})
     </RouterLink>
+    <h2>Tes métiers</h2>
+    <p v-if="mine !== null" class="muted">
+      Ce mois-ci, tu as fait {{ percent(mine) }} % de ta part.
+    </p>
+    <SkillList :xp="game.state.me.skills" />
     <RouterLink class="second" to="/garde-robe">Garde-robe</RouterLink>
     <RouterLink class="second" to="/reglages">Réglages</RouterLink>
     <p class="muted center">Les objets changent ton allure, pas tes dégâts.</p>

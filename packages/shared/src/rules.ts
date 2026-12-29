@@ -60,7 +60,8 @@ export interface Award {
 export interface SeasonScore {
   planned: number
   damage: number
-  thresholds: { bronze: number; silver: number; gold: number }
+  progress: number
+  shares: { playerId: number; progress: number }[]
   tier: Tier
   awards: Award[]
 }
@@ -118,12 +119,42 @@ export function plannedDamage(quest: RuleQuest, month: string, vacations: Vacati
   return carried + value * occurrences(quest, month, vacations)
 }
 
-export function tierOf(damage: number, planned: number): Tier {
-  if (planned <= 0) return 'none'
-  if (damage >= planned * TIER_RATIO.gold) return 'gold'
-  if (damage >= planned * TIER_RATIO.silver) return 'silver'
-  if (damage >= planned * TIER_RATIO.bronze) return 'bronze'
+export function tierOf(progress: number): Tier {
+  // La marge absorbe les arrondis des divisions.
+  const at = progress + 1e-9
+  if (at >= TIER_RATIO.gold) return 'gold'
+  if (at >= TIER_RATIO.silver) return 'silver'
+  if (at >= TIER_RATIO.bronze) return 'bronze'
   return 'none'
+}
+
+interface Tally {
+  ownerId: number | null
+  planned: number
+  damage: number
+}
+
+/**
+ * Chaque personne compte autant : on mesure la part accomplie de ses propres quêtes, plus
+ * une part égale des quêtes communes, puis on fait la moyenne. Cocher beaucoup de petites
+ * choses ne pèse donc pas plus lourd que les quêtes de l'autre.
+ */
+function sharesOf(tallies: readonly Tally[], members: readonly number[]) {
+  const ids = members.length
+    ? members
+    : [...new Set(tallies.flatMap((t) => (t.ownerId === null ? [] : [t.ownerId])))]
+  const common = tallies.filter((t) => t.ownerId === null)
+  const sum = (list: readonly Tally[], key: 'planned' | 'damage') =>
+    list.reduce((total, t) => total + t[key], 0)
+  return (ids.length ? ids : [0]).flatMap((playerId) => {
+    const own = tallies.filter((t) => t.ownerId === playerId)
+    const n = ids.length || 1
+    const planned = sum(own, 'planned') + sum(common, 'planned') / n
+    if (planned <= 0) return []
+    const damage = sum(own, 'damage') + sum(common, 'damage') / n
+    // Plafonné : le surplus de l’un (combos) ne comble pas ce que l’autre n’a pas fait.
+    return [{ playerId, progress: Math.min(1, damage / planned) }]
+  })
 }
 
 /**
@@ -136,9 +167,10 @@ export function scoreSeason(
   quests: readonly RuleQuest[],
   checks: readonly RuleCheck[],
   vacations: Vacations = new Map(),
+  members: readonly number[] = [],
 ): SeasonScore {
   const awards: Award[] = []
-  let planned = 0
+  const tallies: Tally[] = []
   for (const quest of quests) {
     const firstAward = awards.length
     const value = DIFFICULTY_VALUE[quest.difficulty]
@@ -171,9 +203,13 @@ export function scoreSeason(
       }
     } else replay()
     const dealt = awards.slice(firstAward).reduce((sum, a) => sum + a.damage, 0)
-    planned += quest.retired
-      ? Math.max(dealt, plannedDamage(quest, month, vacations))
-      : plannedDamage(quest, month, vacations)
+    tallies.push({
+      ownerId: quest.ownerId,
+      damage: dealt,
+      planned: quest.retired
+        ? Math.max(dealt, plannedDamage(quest, month, vacations))
+        : plannedDamage(quest, month, vacations),
+    })
 
     function replay(): void {
       // Le plafond ignore vacances et allègement : on ne perd jamais une réussite.
@@ -203,15 +239,16 @@ export function scoreSeason(
     }
   }
   const damage = awards.reduce((sum, a) => sum + a.damage, 0)
+  const shares = sharesOf(tallies, members)
+  const progress = shares.length
+    ? shares.reduce((sum, s) => sum + s.progress, 0) / shares.length
+    : 0
   return {
-    planned,
+    planned: tallies.reduce((sum, t) => sum + t.planned, 0),
     damage,
-    thresholds: {
-      bronze: Math.ceil(planned * TIER_RATIO.bronze),
-      silver: Math.ceil(planned * TIER_RATIO.silver),
-      gold: Math.ceil(planned * TIER_RATIO.gold),
-    },
-    tier: tierOf(damage, planned),
+    progress,
+    shares,
+    tier: tierOf(progress),
     awards,
   }
 }

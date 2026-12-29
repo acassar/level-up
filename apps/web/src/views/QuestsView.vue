@@ -1,12 +1,18 @@
 <script setup lang="ts">
-import { DIFFICULTY_VALUE, QUEST_IDEAS, type QuestIdea } from '@levelup/shared'
+import {
+  DIFFICULTY_VALUE,
+  QUEST_IDEAS,
+  SKILL_INFO,
+  SKILLS,
+  type QuestIdea,
+  type Skill,
+} from '@levelup/shared'
 import { computed, ref } from 'vue'
 import { DIFFICULTY_LABEL, frequency, monthName } from '@/format'
 import { useGame } from '@/stores/game'
 
 const game = useGame()
-const categories = ['Forme', 'Esprit', 'Maison', 'Duo'] as const
-const category = ref<QuestIdea['category']>('Forme')
+const skill = ref<Skill>('athlete')
 const chosen = computed(
   () =>
     new Set(
@@ -15,7 +21,7 @@ const chosen = computed(
         .map((q) => q.title),
     ),
 )
-const ideas = computed(() => QUEST_IDEAS.filter((i) => i.category === category.value))
+const ideas = computed(() => QUEST_IDEAS.filter((i) => i.skill === skill.value))
 
 function add(idea: QuestIdea) {
   void game.addQuest(idea)
@@ -34,7 +40,7 @@ function add(idea: QuestIdea) {
         <RouterLink class="card row quest" :to="`/quetes/${q.id}`">
           <span>
             <strong>{{ q.title }}</strong><br />
-            <small class="muted">{{ frequency(q) }}</small>
+            <small class="muted">{{ SKILL_INFO[q.skill].name }} · {{ frequency(q) }}</small>
           </span>
           <small class="muted">
             {{
@@ -49,24 +55,24 @@ function add(idea: QuestIdea) {
       </li>
     </ul>
     <p class="muted">
-      {{ game.state.season.planned }} dégâts possibles. La moitié suffit pour le bronze. 3 à 7
-      quêtes par personne, c’est un bon rythme.
+      La moitié de tes quêtes suffit pour le bronze. 3 à 7 quêtes par personne, c’est un bon rythme.
     </p>
 
     <h2>Des idées</h2>
     <div class="chips">
       <button
-        v-for="c in categories"
-        :key="c"
+        v-for="id in SKILLS"
+        :key="id"
         type="button"
-        :class="{ on: c === category }"
-        :aria-pressed="c === category"
-        @click="category = c"
+        :class="{ on: id === skill }"
+        :aria-pressed="id === skill"
+        @click="skill = id"
       >
-        {{ c }}
+        {{ SKILL_INFO[id].name }}
       </button>
     </div>
-    <p v-if="category === 'Duo' && !game.state.partner" class="muted">
+    <p class="muted">{{ SKILL_INFO[skill].about }}</p>
+    <p v-if="!game.state.partner && ideas.some((i) => i.shared)" class="muted">
       Les quêtes communes se jouent à deux : <RouterLink to="/duo">inviter quelqu’un</RouterLink>.
     </p>
     <ul>
@@ -74,9 +80,8 @@ function add(idea: QuestIdea) {
         <span>
           <strong>{{ idea.title }}</strong><br />
           <small class="muted">
-            {{ frequency(idea) }} · {{ DIFFICULTY_LABEL[idea.difficulty] }} ({{
-              DIFFICULTY_VALUE[idea.difficulty]
-            }})
+            {{ idea.shared ? 'À deux · ' : '' }}{{ frequency(idea) }} ·
+            {{ DIFFICULTY_LABEL[idea.difficulty] }} ({{ DIFFICULTY_VALUE[idea.difficulty] }})
           </small>
         </span>
         <button
@@ -100,7 +105,8 @@ function add(idea: QuestIdea) {
   color: var(--text);
 }
 .chips {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
 .chips button,
@@ -111,9 +117,6 @@ function add(idea: QuestIdea) {
   background: var(--raised);
   color: var(--text);
   font-weight: 800;
-}
-.chips button {
-  flex: 1;
 }
 .chips button.on {
   background: var(--accent);

@@ -8,13 +8,17 @@ import {
   levelOf,
   monthDays,
   monthOf,
+  noSkillXp,
   occurrences,
   parisDay,
   scoreSeason,
+  skillItems,
   streakOf,
   TIER_XP,
   type QuestView,
+  type PlayerView,
   type SeasonScore,
+  type SkillXp,
   type State,
   type SummaryView,
 } from '@levelup/shared'
@@ -98,8 +102,9 @@ export class StateService {
       .from(seasonPlayers)
       .where(eq(seasonPlayers.seasonId, season.id))
       .all()
-    const ids = [...new Set([...members.map((m) => m.playerId), ...done.map((c) => c.playerId)])]
-    const score = scoreSeason(season.month, list, done, this.vacationDays(ids, today))
+    const memberIds = members.map((m) => m.playerId)
+    const ids = [...new Set([...memberIds, ...done.map((c) => c.playerId)])]
+    const score = scoreSeason(season.month, list, done, this.vacationDays(ids, today), memberIds)
     return { season, quests: list, checks: done, score }
   }
 
@@ -131,7 +136,8 @@ export class StateService {
       month: season.month,
       planned: score.planned,
       damage: score.damage,
-      thresholds: score.thresholds,
+      progress: score.progress,
+      shares: score.shares,
       tier: score.tier,
       rewards: { bronze: season.bronze, silver: season.silver, gold: season.gold },
       xp: mine.reduce((sum, a) => sum + a.xp, bonus),
@@ -169,10 +175,45 @@ export class StateService {
     })
   }
 
+  private skillsOf(all: Scored[], playerId: number): SkillXp {
+    const skills = noSkillXp()
+    for (const { quests: list, score } of all) {
+      const bySkill = new Map(list.map((q) => [q.id, q.skill]))
+      for (const award of score.awards) {
+        if (award.playerId === playerId) skills[bySkill.get(award.questId)!] += award.xp
+      }
+    }
+    return skills
+  }
+
+  private xpIn(all: Scored[], player: Player, today: string): number {
+    return this.byMonth(all, player, today).reduce((sum, s) => sum + s.xp, 0)
+  }
+
   xpOf(player: Player): number {
     const today = this.today()
-    const all = this.seasonsOf(player, today)
-    return this.byMonth(all, player, today).reduce((sum, s) => sum + s.xp, 0)
+    return this.xpIn(this.seasonsOf(player, today), player, today)
+  }
+
+  /** Tout ce que la personne possède : objets des malles et objets de métier. */
+  owned(player: Player): string[] {
+    const all = this.seasonsOf(player, this.today())
+    return [...player.items, ...skillItems(this.skillsOf(all, player.id))]
+  }
+
+  /** Décocher peut faire perdre un niveau : l'objet de métier n'est alors plus porté. */
+  private view(player: Player, all: Scored[], today: string): PlayerView & { items: string[] } {
+    const skills = this.skillsOf(all, player.id)
+    const items = [...player.items, ...skillItems(skills)]
+    return {
+      id: player.id,
+      name: player.name,
+      color: player.color,
+      equipped: player.equipped.filter((id) => items.includes(id)),
+      level: levelOf(this.xpIn(all, player, today)),
+      skills,
+      items,
+    }
   }
 
   private questViews(scored: Scored, player: Player, today: string): QuestView[] {
@@ -189,6 +230,7 @@ export class StateService {
           title: hidden ? 'Quête secrète' : quest.title,
           type: quest.type,
           difficulty: quest.difficulty,
+          skill: quest.skill,
           perWeek: quest.perWeek,
           target: quest.target,
           unit: hidden ? '' : quest.unit,
@@ -214,7 +256,7 @@ export class StateService {
     const current = all.find((s) => s.season.teamId === player.teamId && s.season.month === month)!
     const summaries = this.byMonth(all, player, today)
     const xp = summaries.reduce((sum, s) => sum + s.xp, 0)
-    const level = levelOf(xp)
+    const me = this.view(player, all, today)
 
     const myDays = new Set(
       all.flatMap((s) => s.checks.filter((c) => c.playerId === player.id).map((c) => c.date)),
@@ -233,30 +275,24 @@ export class StateService {
     )
     const currentQuests = this.questViews(current, player, today)
 
+    let mate: PlayerView | null = null
+    if (partner) {
+      const { items: _, ...view } = this.view(partner, this.seasonsOf(partner, today), today)
+      mate = view
+    }
+
     return {
       today,
       me: {
-        id: player.id,
-        name: player.name,
-        color: player.color,
-        equipped: player.equipped,
+        ...me,
         token: player.token,
         xp,
-        level,
-        items: player.items,
-        chests: Math.max(0, Math.min(level - 1, ITEMS.length) - player.items.length),
+        chests: Math.max(0, Math.min(me.level - 1, ITEMS.length) - player.items.length),
         offer: player.offer,
         streak: streakOf(myDays, today, myVacation),
         onVacation: myVacation?.has(today) ?? false,
       },
-      partner: partner
-        ? {
-            id: partner.id,
-            name: partner.name,
-            color: partner.color,
-            equipped: partner.equipped,
-          }
-        : null,
+      partner: mate,
       season: this.summary(current, player.id, today),
       quests: currentQuests,
       yesterdayQuests:

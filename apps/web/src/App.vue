@@ -11,9 +11,9 @@ const route = useRoute()
 const nav = [
   { to: '/', label: 'Aujourd’hui' },
   { to: '/quetes', label: 'Quêtes' },
+  { to: '/perso', label: 'Moi' },
   { to: '/duo', label: 'Duo' },
   { to: '/trophees', label: 'Trophées' },
-  { to: '/perso', label: 'Perso' },
 ]
 const showNav = computed(() => !['/bienvenue', '/malle'].includes(route.path) && !!game.state)
 

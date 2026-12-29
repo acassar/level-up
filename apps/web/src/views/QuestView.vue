@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { addDays, monthDays, monthOf } from '@levelup/shared'
+import { addDays, monthDays, monthOf, SKILL_INFO } from '@levelup/shared'
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { DIFFICULTY_LABEL, frequency } from '@/format'
@@ -58,7 +58,7 @@ async function remove() {
         {{ quest.progress }} / {{ quest.target }} {{ quest.unit }}
       </template>
       <template v-else>{{ done.size }} fois sur {{ quest.expected }} attendues</template>
-      · {{ quest.damage }} dégâts
+      · {{ quest.damage }} dégâts · {{ SKILL_INFO[quest.skill].name }}
     </p>
 
     <template v-if="mine">

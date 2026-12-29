@@ -1,3 +1,4 @@
+import { SKILLS } from '@levelup/shared'
 import { integer, primaryKey, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
 
 export const teams = sqliteTable('teams', {
@@ -49,6 +50,7 @@ export const quests = sqliteTable('quests', {
   /** null : quête commune. */
   ownerId: integer('owner_id').references(() => players.id),
   title: text('title').notNull(),
+  skill: text('skill', { enum: SKILLS }).notNull(),
   type: text('type', { enum: ['repeat', 'once', 'counter'] }).notNull(),
   difficulty: text('difficulty', { enum: ['easy', 'medium', 'hard'] }).notNull(),
   perWeek: integer('per_week').notNull(),

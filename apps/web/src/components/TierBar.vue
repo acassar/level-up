@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import ProgressBar from './ProgressBar.vue'
 
-defineProps<{ damage: number; planned: number }>()
+defineProps<{ progress: number }>()
 const marks = [
   { at: 50, label: 'Bronze', color: '#ffab73' },
   { at: 70, label: 'Argent', color: '#dfe3f5' },
@@ -13,11 +13,11 @@ const marks = [
   <div class="tiers">
     <div class="track">
       <ProgressBar
-        :value="damage"
-        :max="planned"
+        :value="Math.round(progress * 100)"
+        :max="100"
         :height="16"
         color="#ff5d73"
-        label="Dégâts au boss"
+        label="Avancée contre le boss"
       />
       <i v-for="m in marks" :key="m.at" :style="{ left: `${m.at}%` }" />
     </div>

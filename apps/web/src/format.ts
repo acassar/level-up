@@ -12,6 +12,9 @@ export const TIER_LABEL: Record<Tier, string> = {
   gold: 'or',
 }
 
+/** Arrondi vers le bas, pour ne pas afficher un palier pas encore atteint. */
+export const percent = (ratio: number): number => Math.floor(ratio * 100 + 1e-7)
+
 export function monthName(month: string): string {
   const name = new Intl.DateTimeFormat('fr-FR', { month: 'long', timeZone: 'UTC' }).format(
     new Date(`${month}-15T12:00:00Z`),

@@ -58,6 +58,7 @@ describe('API (e2e)', () => {
     title: 'Marcher',
     type: 'repeat',
     difficulty: 'hard',
+    skill: 'athlete',
     perWeek: 7,
     ...over,
   })
@@ -97,7 +98,7 @@ describe('API (e2e)', () => {
     await alix.call('post', '/chest/pick', { itemId: 'nope' }, 400)
     const picked = await alix.call('post', '/chest/pick', { itemId: open.me.offer![0]! })
     expect(picked.me).toMatchObject({ offer: null, chests: 0 })
-    expect(picked.me.equipped).toEqual(picked.me.items)
+    expect(picked.me.equipped).toEqual([open.me.offer![0]])
     await alix.call('post', '/chest/open', undefined, 409)
 
     at('2027-02-02')
@@ -220,5 +221,27 @@ describe('API (e2e)', () => {
     at('2027-01-25')
     const back = await alix.call('put', '/vacation', { on: false })
     expect(back.season.planned).toBe(26 * 50)
+  })
+
+  it('fait monter un métier et débloque son objet', async () => {
+    const alix = await player('Alix')
+    const id = (await alix.call('post', '/quests', quest({ skill: 'scholar' }))).quests[0]!.id
+    await alix.call('put', '/equipment', { itemIds: ['scholar-cap'] }, 400)
+    let state!: State
+    for (let day = 1; day <= 8; day++) {
+      const date = `2027-01-0${day}`
+      at(date)
+      state = await alix.call('put', `/quests/${id}/check`, { date, done: true })
+    }
+    expect(state.me.skills).toMatchObject({ scholar: 400, athlete: 0 })
+    expect(state.me.items).toEqual(['scholar-cap'])
+    expect(state.me.chests).toBe(0)
+    const worn = await alix.call('put', '/equipment', { itemIds: ['scholar-cap'] })
+    expect(worn.me.equipped).toEqual(['scholar-cap'])
+    const undone = await alix.call('put', `/quests/${id}/check`, {
+      date: '2027-01-08',
+      done: false,
+    })
+    expect(undone.me.equipped).toEqual([])
   })
 })

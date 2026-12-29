@@ -50,6 +50,51 @@ const HEAD = '20 0 60 60'
 const BODY = '15 45 70 70'
 
 export const OUTFITS: Record<string, Outfit> = {
+  'champion-band': {
+    view: HEAD,
+    svg: '<rect x="27" y="27" width="46" height="8" rx="4" fill="#ff5d73"/><path d="M72 30l12-4-6 8 9 5-15-2z" fill="#ff5d73"/>',
+  },
+  'winged-sneakers': {
+    view: '14 80 72 40',
+    svg: '<g fill="#fff"><path d="M33 100h12v11H27q0-6 6-6z"/><path d="M55 100h12v5q6 0 6 6H55z"/><path d="M29 104q-14 0-12-10 8 0 14 6zM71 104q14 0 12-10-8 0-14 6z"/></g>',
+  },
+  'scholar-cap': {
+    view: HEAD,
+    svg: '<path d="M22 20L50 8l28 12-28 12z" fill="#2d2a6e"/><path d="M36 26v9q14 7 28 0v-9L50 32z" fill="#2d2a6e"/><path d="M72 22v16" stroke="#ffd166" stroke-width="3"/><circle cx="72" cy="39" r="3" fill="#ffd166"/>',
+  },
+  grimoire: {
+    view: BODY,
+    svg: '<rect x="62" y="72" width="22" height="28" rx="3" fill="#8d4fd1"/><path d="M66 72v28" stroke="#ffd166" stroke-width="2"/><circle cx="75" cy="86" r="4" fill="#ffd166"/>',
+  },
+  'calm-beads': {
+    view: BODY,
+    svg: '<g fill="#7ac29a"><circle cx="35" cy="66" r="3.5"/><circle cx="41" cy="72" r="3.5"/><circle cx="50" cy="75" r="4.5"/><circle cx="59" cy="72" r="3.5"/><circle cx="65" cy="66" r="3.5"/></g>',
+  },
+  'star-cape': {
+    view: BODY,
+    behind: true,
+    svg: '<path d="M32 58L12 108h76L68 58z" fill="#3b2f7a"/><g fill="#ffd166"><circle cx="24" cy="98" r="2.5"/><circle cx="76" cy="90" r="2"/><circle cx="21" cy="84" r="1.5"/><circle cx="80" cy="102" r="2.5"/></g>',
+  },
+  apron: {
+    view: BODY,
+    svg: '<path d="M39 64h22v12h7v26H32V76h7z" fill="#c79a64"/><rect x="42" y="84" width="16" height="10" rx="2" fill="#8d6a40"/>',
+  },
+  hammer: {
+    view: BODY,
+    svg: '<path d="M74 70v32" stroke="#a5683a" stroke-width="6" stroke-linecap="round"/><rect x="62" y="64" width="24" height="12" rx="3" fill="#9aa7c7"/>',
+  },
+  beret: {
+    view: HEAD,
+    svg: '<ellipse cx="46" cy="22" rx="28" ry="11" fill="#ef5b6b"/><path d="M46 12l3-8" stroke="#ef5b6b" stroke-width="4" stroke-linecap="round"/>',
+  },
+  'paint-palette': {
+    view: BODY,
+    svg: '<ellipse cx="73" cy="84" rx="15" ry="12" fill="#d9c9a3"/><circle cx="68" cy="80" r="3" fill="#ff5d73"/><circle cx="76" cy="78" r="3" fill="#6cc8ff"/><circle cx="81" cy="85" r="3" fill="#c8f94a"/><circle cx="68" cy="89" r="3" fill="#8d4fd1"/>',
+  },
+  'heart-badge': {
+    view: BODY,
+    svg: '<path d="M50 88l-10-10q-5-9 4-10 4 0 6 4 2-4 6-4 9 1 4 10z" fill="#ff5d73" stroke="#fff" stroke-width="2"/>',
+  },
   'explorer-hat': {
     view: HEAD,
     svg: '<path d="M30 28Q50-6 70 28z" fill="#ffd166"/><rect x="22" y="26" width="56" height="7" rx="3.5" fill="#e0a93f"/>',
@@ -106,6 +151,8 @@ const eyes = (x1: number, x2: number, y: number) =>
   `<circle cx="${x1}" cy="${y}" r="3.5" fill="#16132b"/><circle cx="${x2}" cy="${y}" r="3.5" fill="#16132b"/>`
 
 export const COMPANIONS: Record<string, string> = {
+  'messenger-dove':
+    '<path d="M12 36q8 18 30 12l12 6-4-16q6-4 4-12l8-4-10-4q-10-6-14 6-8-16-24-14 2 14 14 18z" fill="#fff"/><circle cx="48" cy="20" r="2.5" fill="#16132b"/><rect x="24" y="38" width="12" height="9" rx="1" fill="#ffd166"/>',
   'pocket-fox': `<path d="M10 10l14 10h16L54 10l-4 28-18 18-18-18z" fill="#ff8a65"/>${eyes(24, 40, 32)}<circle cx="32" cy="46" r="4" fill="#16132b"/>`,
   'night-owl': `<path d="M12 8l10 8h20l10-8v34q0 16-20 16T12 42z" fill="#a9805b"/><circle cx="23" cy="28" r="10" fill="#fff"/><circle cx="41" cy="28" r="10" fill="#fff"/>${eyes(23, 41, 29)}<path d="M27 38h10l-5 8z" fill="#ffd166"/>`,
   'rushed-snail': `<path d="M6 52h50q4-14-4-22l-8 14z" fill="#ffd9a0"/><circle cx="26" cy="34" r="18" fill="#e58bd0"/><path d="M26 34a5 5 0 115 5 11 11 0 11-12-12" fill="none" stroke="#8a3f7a" stroke-width="3"/><path d="M50 32V20M58 34l3-12" stroke="#ffd9a0" stroke-width="3"/>${eyes(50, 61, 19)}`,

@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import type { InviteResult } from '@levelup/shared'
+import { SKILL_INFO, skillLevel, SKILLS, type InviteResult, type SkillXp } from '@levelup/shared'
 import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import HeroArt from '@/components/HeroArt.vue'
+import { percent } from '@/format'
 import { useGame } from '@/stores/game'
 
 const game = useGame()
@@ -30,6 +31,14 @@ async function join() {
     await router.replace('/duo')
   }
 }
+function best(xp: SkillXp) {
+  const top = [...SKILLS].sort((a, b) => xp[b] - xp[a])[0]!
+  return xp[top] ? `${SKILL_INFO[top].name} ${skillLevel(xp[top])}` : 'aucun métier'
+}
+function shareOf(id: number) {
+  const found = game.state?.season.shares.find((s) => s.playerId === id)
+  return found ? percent(found.progress) : null
+}
 const when = (date: string) => (date === game.today ? 'aujourd’hui' : `le ${Number(date.slice(8))}`)
 </script>
 
@@ -41,11 +50,13 @@ const when = (date: string) => (date === game.today ? 'aujourd’hui' : `le ${Nu
         <div v-for="p in [game.state.me, game.state.partner]" :key="p.id" class="card center">
           <HeroArt :color="p.color" :equipped="p.equipped" :label="p.name" />
           <strong>{{ p.name }}</strong>
+          <small class="muted">Niveau {{ p.level }} · {{ best(p.skills) }}</small>
+          <small v-if="shareOf(p.id) !== null">{{ shareOf(p.id) }} % de sa part</small>
         </div>
       </div>
       <p class="card">
-        Ensemble : {{ game.state.season.damage }} dégâts. Bronze à
-        {{ game.state.season.thresholds.bronze }}.
+        Ensemble : {{ percent(game.state.season.progress) }} % contre le boss, la moyenne de vos
+        deux parts. Bronze à 50 %.
       </p>
       <h2>Le fil du mois</h2>
       <p v-if="!game.state.feed.length" class="muted">
