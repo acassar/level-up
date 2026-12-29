@@ -73,12 +73,14 @@ export type Vacations = ReadonlyMap<number, ReadonlySet<string>>
 /** Rien ne se perd : passé le seuil du jour, chaque réussite rapporte encore la moitié. */
 function damp(awards: Award[]): void {
   const days = new Map<string, number>()
-  for (const award of awards) {
+  const effective = (xp: number) =>
+    Math.min(xp, DAILY_XP) + Math.floor(Math.max(0, xp - DAILY_XP) / 2)
+  // Dans l'ordre des coches : seule la nouvelle est réduite, jamais un métier déjà crédité.
+  for (const award of awards.toSorted((a, b) => a.checkId - b.checkId)) {
     const key = `${award.playerId} ${award.date}`
     const before = days.get(key) ?? 0
     days.set(key, before + award.xp)
-    const full = Math.max(0, Math.min(award.xp, DAILY_XP - before))
-    award.xp = full + Math.floor((award.xp - full) / 2)
+    award.xp = effective(before + award.xp) - effective(before)
   }
 }
 

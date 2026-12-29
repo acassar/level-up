@@ -30,7 +30,9 @@ async function keep() {
     <template v-if="offer.length">
       <div class="center">
         <h1>Ta malle s’ouvre</h1>
-        <p>Trois objets tirés au hasard. Gardes-en un.</p>
+        <p>
+          {{ offer.length > 1 ? 'Tirés au hasard. Gardes-en un.' : 'Il ne restait que celui-ci.' }}
+        </p>
       </div>
       <button
         v-for="item in offer"
@@ -47,8 +49,8 @@ async function keep() {
           ><br /><small class="muted">{{ KIND[item.kind] }}</small></span
         >
       </button>
-      <p class="muted center">
-        Les deux autres pourront revenir. Jamais de doublon, jamais payant.
+      <p v-if="offer.length > 1" class="muted center">
+        Les autres pourront revenir. Jamais de doublon, jamais payant.
       </p>
       <button type="button" class="cta" :disabled="!chosen || game.busy" @click="keep">
         {{ chosen ? 'Garder cet objet' : 'Choisis un objet' }}
