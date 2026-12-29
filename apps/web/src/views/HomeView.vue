@@ -18,8 +18,17 @@ const left = computed(() => {
 // Les trois métiers les plus travaillés : ce qui fait le perso de chacun.
 const top = computed(() => {
   const xp = state.value?.me.skills
-  return xp ? [...SKILLS].sort((a, b) => xp[b] - xp[a]).slice(0, 3) : []
+  return xp
+    ? SKILLS.filter((s) => xp[s] > 0)
+        .sort((a, b) => xp[b] - xp[a])
+        .slice(0, 3)
+    : []
 })
+const active = computed(() =>
+  (state.value?.quests ?? []).flatMap((q) =>
+    q.skill && (q.ownerId === null || q.ownerId === state.value?.me.id) ? [q.skill] : [],
+  ),
+)
 const week = computed(() => {
   const s = state.value
   if (!s) return []
@@ -65,13 +74,13 @@ function dismiss(month: string) {
         label="XP"
       />
       <small class="muted">{{ state.me.xp % XP_PER_LEVEL }} / {{ XP_PER_LEVEL }} XP</small>
-      <div class="jobs">
+      <div v-if="top.length" class="jobs">
         <span v-for="id in top" :key="id" :style="{ color: SKILL_INFO[id].color }">
           {{ SKILL_INFO[id].name }} {{ skillLevel(state.me.skills[id]) }}
         </span>
       </div>
     </section>
-    <NextReward :xp="state.me.skills" />
+    <NextReward :xp="state.me.skills" :active="active" />
 
     <p v-if="state.me.onVacation" class="card">Mode vacances : le boss fait la sieste.</p>
     <RouterLink

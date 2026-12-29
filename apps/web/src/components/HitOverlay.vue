@@ -38,7 +38,7 @@ watch(
       />
       <BossArt :name="boss.name" :color="boss.color" :size="110" />
     </div>
-    <p>+{{ game.hit.damage }} dégâts au boss</p>
+    <p v-if="game.hit.damage">+{{ game.hit.damage }} dégâts au boss</p>
     <h1 id="hit">{{ game.hit.combo ? 'Coup combo !' : 'Coup porté !' }}</h1>
     <p v-if="game.hit.full">Ta part est déjà complète : ce coup compte pour ton XP.</p>
     <p v-if="game.hit.skill">

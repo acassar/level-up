@@ -87,7 +87,7 @@ describe('app', () => {
     const after = {
       ...state,
       season: { ...state.season, damage: 345, progress: 0.345 },
-      quests: [{ ...state.quests[0]!, myDates: [state.today] }],
+      quests: [{ ...state.quests[0]!, myDates: [state.today], damage: 25 }],
     }
     const fetch = vi.fn<(url: string) => Promise<Response>>((url) =>
       Promise.resolve(Response.json(url.endsWith('/check') ? after : state)),

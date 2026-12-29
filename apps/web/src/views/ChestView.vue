@@ -9,7 +9,7 @@ const game = useGame()
 const router = useRouter()
 const chosen = ref('')
 const offer = computed(() => game.state?.me.offer?.flatMap((id) => itemById(id) ?? []) ?? [])
-const KIND = { outfit: 'Tenue', companion: 'Compagnon', theme: 'Thème' }
+const KIND = { outfit: 'Tenue', companion: 'Familier', theme: 'Thème' }
 
 watch(
   () => game.state?.me,

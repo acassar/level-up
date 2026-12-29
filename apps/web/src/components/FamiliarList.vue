@@ -76,6 +76,9 @@ function toggle(item: Item) {
   background: none;
   border: 2px dashed #6b64a8;
 }
+button.locked:disabled {
+  cursor: default;
+}
 .locked svg {
   filter: grayscale(1);
   opacity: 0.45;

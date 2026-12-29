@@ -74,7 +74,8 @@ const when = (date: string) => (date === game.today ? 'aujourd’hui' : `le ${Nu
     <SideSwitch />
     <h1 v-if="game.state.partner">{{ game.state.me.name }} et {{ game.state.partner.name }}</h1>
     <h1 v-else>Ton boss du mois</h1>
-    <section class="card center" aria-label="Boss du mois">
+    <!-- Sans binôme, l’invitation passe devant : le code reçu doit être sous les yeux. -->
+    <section class="card center" :class="{ after: !game.state.partner }" aria-label="Boss du mois">
       <BossArt :name="boss.name" :color="boss.color" />
       <h2>{{ boss.name }}</h2>
       <TierBar :progress="game.state.season.progress" />
@@ -136,6 +137,9 @@ const when = (date: string) => (date === game.today ? 'aujourd’hui' : `le ${Nu
 </template>
 
 <style scoped>
+.after {
+  order: 1;
+}
 .pair {
   display: grid;
   grid-template-columns: 1fr 1fr;

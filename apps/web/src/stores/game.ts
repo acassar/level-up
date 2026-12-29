@@ -87,14 +87,21 @@ export const useGame = defineStore('game', () => {
     const before = state.value
     if (!(await send('PUT', `/quests/${id}/check`, { date, done, amount }))) return
     const after = state.value
-    if (!done || !before || !after || before.season.month !== after.season.month) return
-    const damage = after.season.damage - before.season.damage
-    if (damage <= 0) return
+    if (!done || !before || !after) return
+    // Les dégâts de cette quête seulement : ni ceux du binôme, ni une autre saison.
+    const dealt = (s: State) =>
+      [...s.quests, ...s.yesterdayQuests].find((q) => q.id === id)?.damage ?? 0
+    const damage = Math.max(0, dealt(after) - dealt(before))
+    const xp = after.me.xp - before.me.xp
+    if (damage <= 0 && xp <= 0) return
     hit.value = {
       damage,
-      xp: after.me.xp - before.me.xp,
+      xp,
       combo: isCombo(before, after),
-      tier: after.season.tier !== before.season.tier ? after.season.tier : null,
+      tier:
+        after.season.month === before.season.month && after.season.tier !== before.season.tier
+          ? after.season.tier
+          : null,
       level: after.me.level > before.me.level ? after.me.level : null,
       skill: skillUp(before, after),
       full: shareOf(before) >= 1 && shareOf(after) >= 1,

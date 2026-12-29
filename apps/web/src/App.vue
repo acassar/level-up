@@ -54,6 +54,7 @@ onUnmounted(() => {
       active-class=""
       exact-active-class="on"
       :class="{ on: route.path === item.also }"
+      :aria-current="route.path === item.also ? 'page' : undefined"
     >
       {{ item.label }}
     </RouterLink>
